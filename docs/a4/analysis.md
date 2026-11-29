@@ -104,4 +104,11 @@ marks the existing entry as overdue instead of adding a new one.
 
 **Disagreement that remained:**
 
-_To be filled in by the team after the Step 2 meeting._
+None. Two calls were close:
+
+- **CR-4 likelihood (Low vs Medium).** Two open tabs could count as normal use on a tablet,
+  which would make it Medium. We kept Low because no interview mentions it. Medium would not
+  change the selection, since CR-4 would still rank below CR-2.
+- **CR-4 classification (change of intent vs defect).** If FR-004's "store" means "keep
+  durably", CR-4 is a defect. We read it as change of intent because durability is a plan
+  decision (research R2), not a spec requirement.

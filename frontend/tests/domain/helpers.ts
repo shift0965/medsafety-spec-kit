@@ -1,10 +1,13 @@
 import { expect } from "vitest";
 import type { AppState, Dose } from "../../src/domain/types";
+import { WAIT_LIMIT_MINUTES } from "../../src/domain/types";
 import { createSeedState } from "../../src/domain/seed";
 import { tick } from "../../src/domain/clock";
 import { windowClosesAt } from "../../src/domain/doses";
 import { rachelView } from "../../src/domain/consent";
 import { heldDose } from "../../src/domain/advice";
+import { nguyenView } from "../../src/domain/views";
+import { addMinutes } from "../../src/domain/time";
 
 export const DAY = "2026-11-14";
 export const at = (hhmm: string) => `${DAY}T${hhmm}`;
@@ -23,7 +26,7 @@ export function dose(state: AppState, medId: string, hhmm: string): Dose {
 
 export const alertsFor = (state: AppState, who: string) => state.alerts.filter((a) => a.recipient === who);
 
-/** Invariants 1–5 and 9–13 from contracts/domain-api.md. */
+/** Invariants 1–5 and 9–16 from contracts/domain-api.md. */
 export function expectInvariants(state: AppState) {
   for (const f of state.flags) {
     const d = state.doses.find((x) => x.id === f.doseId)!;
@@ -75,4 +78,23 @@ export function expectInvariants(state: AppState) {
   // 13. V2 (C2): Rachel never gets advice requests or advice
   expect(alertsFor(state, "rachel").some((a) => a.kind === "adviceRequest")).toBe(false);
   expect(JSON.stringify(rachelView(state))).not.toContain("Dr. Nguyen:");
+  for (const f of state.flags) {
+    const reminders = state.alerts.filter((a) => a.flagId === f.id && a.kind === "waitReminder");
+    // 14. FR-029, FR-017: at most one reminder each to Dr. Nguyen and Rachel, none to Harold, only
+    // once escalated, and never for a low-risk flag
+    expect(reminders.filter((a) => a.recipient === "nguyen")).toHaveLength(f.overdueSince === null ? 0 : 1);
+    expect(reminders.filter((a) => a.recipient === "rachel").length).toBeLessThanOrEqual(f.overdueSince === null ? 0 : 1);
+    expect(reminders.filter((a) => a.recipient === "harold")).toHaveLength(0);
+    if (f.riskLevel === "low") expect(f.overdueSince).toBeNull();
+    // 15. FR-029: nothing is escalated before the wait limit
+    for (const a of reminders) {
+      expect(a.createdAt).toBe(addMinutes(f.overdueSince!, WAIT_LIMIT_MINUTES));
+      expect(a.createdAt <= state.clock).toBe(true);
+    }
+  }
+  // 16. FR-024, FR-029: one entry per open flag, overdue entries first
+  const open = nguyenView(state).openFlags;
+  expect(open.map((o) => o.flagId).sort()).toEqual(state.flags.filter((f) => f.status === "open").map((f) => f.id).sort());
+  const firstPlain = open.findIndex((o) => o.overdueSince === null);
+  if (firstPlain !== -1) expect(open.slice(firstPlain).every((o) => o.overdueSince === null)).toBe(true);
 }

@@ -1,6 +1,6 @@
 # Phase 0 Research: Dose Confirmation and Risk-Based Alerts
 
-**Feature**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Date**: 2026-11-14, V2 additions R11–R14 2026-11-15
+**Feature**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Date**: 2026-11-14, V2 additions R11–R14 2026-11-15, wait escalation R15–R16 2026-12-02
 
 The spec has no `[NEEDS CLARIFICATION]` markers. The unknowns below come from the Technical
 Context and the constitution's prototype constraints (Principle V).
@@ -140,3 +140,41 @@ Context and the constitution's prototype constraints (Principle V).
   `kind: "adviceRequest"`. Rachel gets nothing extra (C2 unchanged).
 - **Rationale**: Reuses the alert list and unread badge Dr. Nguyen already has; the request is
   visible on the flag in her advice panel.
+
+## Waiting too long for advice (FR-029, FR-030; A4-CR-2)
+
+## R15. Representing a high-risk wait and its escalation
+
+- **Decision**: The wait is **derived**, like a hold (R11). `waitStart(state, flag)` is defined only
+  for an `open`, high-risk flag:
+  - `duplicate` / `unsure`: the `dueAt` of its `heldDose` once that dose is `held`;
+  - `missed`: `adviceRequestedAt` when `takenBeforeRequest === false` and the dose is still
+    `missed` (no confirmation). "I already took it" makes the dose `takenLate`, so the wait ends
+    there; advice ends it by resolving the flag.
+
+  The escalation itself is **stored**, because it sends alerts that are never withdrawn: one new
+  flag field `overdueSince` (the wait start, `null` until escalated) and alerts with the new
+  `kind: "waitReminder"` (Dr. Nguyen: urgent/full; Rachel: urgent/checkInOnly, only if she is the
+  safety contact at that moment). `overdueSince !== null` is the "once per wait" guard. The overdue
+  marker and Harold's "who was told" lines are shown only while the wait is still running
+  (`waitStart !== null` and `overdueSince !== null`), so they disappear when the wait ends by
+  advice or "I already took it" without touching any stored record.
+- **Rationale**: The wait can never outlive its flag or its held dose (one source of truth, as in
+  R11), and the stored part is exactly what must persist: the alerts and the once-only guard.
+  Rachel's line on Harold's card comes from her `waitReminder` alert existing, so a later change to
+  the safety-contact setting neither adds nor removes it (spec edge case).
+- **Alternatives considered**: A stored `waitStartedAt` / `waitEndedAt` pair (two more fields to
+  keep in sync with holds and advice); a separate `waits` list (same problem); a timer outside
+  `tick` (breaks R3: the simulated clock is the only time source).
+
+## R16. Timing of the escalation on the simulated clock
+
+- **Decision**: `tick` escalates every running wait with `waitStart + WAIT_LIMIT_MINUTES (60) ≤ now`
+  and `overdueSince === null`, after it has applied holds and missed flags, so a single jump can
+  hold a dose and escalate its wait in the same update. The new alerts get
+  `createdAt = waitStart + 60` (the limit time), like missed flags use the window close (R10), so a
+  clock jump gives the same records as stepping. The overdue marker and Dr. Nguyen's reminder both
+  show the wait start ("Overdue since 20:00", "waiting since 20:00"). The demo bar's **Next event**
+  includes the next wait limit.
+- **Rationale**: Deterministic results for the AC readings (+55, +60, … +240 min), and no
+  escalation before the limit (B4).

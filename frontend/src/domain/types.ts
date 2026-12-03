@@ -66,6 +66,8 @@ export interface Flag {
   adviceRequestedAt: Instant | null;
   /** V2: "I already took it" (true) or "Ask Dr. Nguyen" (false). */
   takenBeforeRequest: boolean | null;
+  /** The wait start, set once when the high-risk wait reaches the wait limit; null if never escalated (FR-029). */
+  overdueSince: Instant | null;
 }
 
 /** V2: fixed advice list (FR-025, team assumption). */
@@ -94,8 +96,8 @@ export interface Alert {
   recipient: PersonId;
   urgency: "urgent" | "routine";
   contentLevel: "full" | "checkInOnly";
-  /** V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015. */
-  kind: "flag" | "adviceRequest";
+  /** V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015. `waitReminder` = an escalated wait (FR-029). */
+  kind: "flag" | "adviceRequest" | "waitReminder";
   createdAt: Instant;
   read: boolean;
 }
@@ -120,3 +122,5 @@ export const DEFAULT_RISK: RiskLevel = "high";
 export const EARLY_CONFIRM_MINUTES = 120;
 /** A tap within 6 h of the last confirmation opens the FR-009 prompt (team assumption). */
 export const REPEAT_CHECK_MINUTES = 360;
+/** A high-risk wait without advice is escalated this long after it starts (FR-029). */
+export const WAIT_LIMIT_MINUTES = 60;

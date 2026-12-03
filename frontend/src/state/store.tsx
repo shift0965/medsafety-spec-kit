@@ -11,7 +11,7 @@ import { acknowledgeAdvice, giveAdvice, respondToLateCheck, type LateCheckChoice
 import type { AdviceOption } from "../domain/types";
 
 // V2 adds fields, so a browser that ran V1 starts from the seed (T053)
-const STORAGE_KEY = "medsafety-v2";
+const STORAGE_KEY = "medsafety-a4";
 
 export type Action =
   | { type: "TICK"; now: Instant }

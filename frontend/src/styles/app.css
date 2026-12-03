@@ -263,6 +263,11 @@ select:focus-visible {
   border-radius: 8px;
 }
 
+/* Who was told about an overdue wait (FR-029): plain, calm text at Harold's large size (FR-006) */
+.med-card__told {
+  font-size: var(--harold-text);
+}
+
 /* V2: Dr. Nguyen's advice on a card and as a notice (FR-026) */
 .med-card__nguyen {
   display: flex;
@@ -368,6 +373,17 @@ select:focus-visible {
 }
 
 .advice-panel__request {
+  color: var(--urgent-line);
+  font-weight: 700;
+}
+
+/* FR-029: an overdue wait is marked on its existing entry, which is listed first */
+.advice-panel__item--overdue {
+  border: 2px solid var(--urgent-line);
+  background: var(--urgent-bg);
+}
+
+.advice-panel__overdue {
   color: var(--urgent-line);
   font-weight: 700;
 }

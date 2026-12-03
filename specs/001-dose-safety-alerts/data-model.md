@@ -1,6 +1,6 @@
 # Data Model: Dose Confirmation and Risk-Based Alerts
 
-**Feature**: [spec.md](./spec.md) | **Date**: 2026-11-14, V2 revision 2026-11-15
+**Feature**: [spec.md](./spec.md) | **Date**: 2026-11-14, V2 revision 2026-11-15, wait escalation 2026-12-02
 
 All data is mock data held in app state (see [research.md](./research.md) R2). Times are
 simulated-clock times (R3).
@@ -64,8 +64,20 @@ dose is held (R11).
 | resolvedAt | datetime \| null | V2 |
 | adviceRequestedAt | datetime \| null | V2: set by Harold's late-dose check (FR-015) |
 | takenBeforeRequest | boolean \| null | V2: "I already took it" (true) or "Ask Dr. Nguyen" (false) |
+| overdueSince | datetime \| null | The wait start, set once when the flag's high-risk wait reaches the wait limit (FR-029); `null` if never escalated. Never cleared, so a wait is escalated at most once (R15) |
 
 At most one flag per (dose, reason).
+
+Derived (R15): `waitStart(flag)`, defined only while the flag is `open` and high-risk:
+
+- reason `duplicate` / `unsure`: the `dueAt` of its `heldDose` once that dose is `held`;
+- reason `missed`: `adviceRequestedAt` when `takenBeforeRequest = false` and the dose is still
+  `missed` ("I already took it" makes it `takenLate` and ends the wait, FR-029);
+- otherwise `null` (no wait, or the wait has ended).
+
+`waitLimit = waitStart + WAIT_LIMIT_MINUTES` (60). `isOverdue(flag) = waitStart ≠ null and
+overdueSince ≠ null`: drives the overdue marker and Harold's "who was told" lines, so both disappear
+when the wait ends (FR-030).
 
 ### Advice (V2; G-19, G-20)
 
@@ -89,11 +101,11 @@ Display text: "Take it now", "Skip your next dose", "Take your next dose as usua
 | recipient | Person id | |
 | urgency | `"urgent" \| "routine"` | |
 | contentLevel | `"full" \| "checkInOnly"` | `checkInOnly` for Rachel as safety contact (FR-021) |
-| kind | `"flag" \| "adviceRequest"` | V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015 |
-| createdAt | datetime | = flag.raisedAt (R10); for `adviceRequest`, the request time |
+| kind | `"flag" \| "adviceRequest" \| "waitReminder"` | V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015. `waitReminder` = an escalated wait (FR-029): urgent/full to Dr. Nguyen, and urgent/checkInOnly to Rachel when she is the safety contact at that moment; never to Harold |
+| createdAt | datetime | = flag.raisedAt (R10); for `adviceRequest`, the request time; for `waitReminder`, the wait limit (`overdueSince + 60`, R16) |
 | read | boolean | |
 
-Alerts are never deleted or withdrawn (FR-015).
+Alerts are never deleted or withdrawn (FR-015, FR-030).
 
 ### ConsentSettings (G-42, G-33)
 
@@ -135,6 +147,19 @@ Alerts are never deleted or withdrawn (FR-015).
 
 Flag: `open ── giveAdvice ──▶ resolved` (one-way; resolved flags and their alerts stay visible).
 
+High-risk wait on an open flag (R15, R16; doses keep their states above, the escalation never
+changes a dose):
+
+```text
+ no wait ── held dose reaches dueAt / "Ask Dr. Nguyen" ──▶ waiting      (waitStart set)
+ waiting ── now ≥ waitStart + 60, in tick ───────────────▶ overdue      (overdueSince = waitStart; waitReminder alerts)
+ waiting / overdue ── giveAdvice ─────────────────────────▶ ended       (flag resolved, hold lifted as in V2)
+ waiting / overdue ── "I already took it" (missed only) ──▶ ended       (dose takenLate; flag stays open)
+```
+
+An ended wait never restarts: choosing "Ask Dr. Nguyen" again keeps the first `adviceRequestedAt`
+(R14), and `overdueSince` stays set.
+
 **Early dose** (spec edge case, T1:30, T1:32): confirming before `dueAt` applies to the *next*
 due dose of that medication that has no confirmation (for twice-daily medications, the next of the
 two), and is allowed only when `now ≥ dueAt − 120 min`. If the medication's latest confirmation is
@@ -167,7 +192,14 @@ chosen in the FR-009 prompt) opens the FR-009 prompt again.
 | V2: after advice given since the medication's latest confirmation, the next confirm skips the FR-009 and FR-015 prompts | FR-027 |
 | V2: "Skip your next dose" skips the flag's `heldDose` (held or still scheduled) | FR-027 |
 | V2: late high-risk check (either choice) → one urgent `adviceRequest` alert to Dr. Nguyen | FR-015 |
-| V2: all dosing instructions come from an `Advice` record; the app's own text is only the waiting message | FR-028 |
+| V2: all dosing instructions come from an `Advice` record; the app's own text is only the waiting message (plus the FR-029 "who was told" lines once overdue) | FR-028 |
+| The waiting message after "Ask Dr. Nguyen" shows only while the dose is still `missed`; after "I already took it" the card shows only its status | FR-028, FR-029 |
+| A wait runs only for an `open`, high-risk flag (`waitStart`, above); low-risk flags never wait | FR-029, FR-017 |
+| When `now ≥ waitStart + 60` and `overdueSince` is null, in the same `tick`: set `overdueSince = waitStart`; add one urgent/full `waitReminder` alert to Dr. Nguyen; if `rachelIsSafetyContact`, one urgent/checkInOnly `waitReminder` alert to Rachel | FR-029, FR-021 |
+| Dr. Nguyen's reminder text names the medication and reason and says "Harold has been waiting since <waitStart>" | FR-029, FR-018 |
+| Dr. Nguyen's list: one entry per open flag; overdue entries first (earliest `overdueSince` first), marked "Overdue since <overdueSince>"; others in V2 order | FR-024, FR-029 |
+| Harold's card, while some flag of that medication `isOverdue`: "Dr. Nguyen has been reminded." and, if that flag has a Rachel `waitReminder` alert, "Rachel has been asked to check in." (each line once per card) | FR-029 |
+| The escalation never changes a dose, never adds a reminder, "I took it" or missed flag, and never alerts Harold | FR-030 |
 
 ## Seed data (mock)
 

@@ -2,6 +2,7 @@
 
 **Source model:** HW2 combined goal model (G-1 to G-36). G-38, G-42 and G-43 are new in this sprint.
 **V2:** V2 adds G-18/G-19 (resolve uncertain doses) after V1 evaluation, with G-20 (see §6).
+**A4-CR-2:** adds the soft goal G-45 (minimize the time Harold waits for advice) from Rachel's change request (see §7).
 **Sprint theme:** Dose confirmation and risk-based missed/duplicate-dose alerts
 
 ## 1. Sprint Scope
@@ -38,9 +39,15 @@
 | G-19 | PharmacistAdviceGiven **If** DoseFlagged | Dr. Nguyen | T1:44; F2:22, F2:34 |
 | G-20 | DoseWithheld **Until** Advised | Harold | T1:44 |
 
+**Added for A4-CR-2** (see §7)
+
+| ID | Goal | Agent | Evidence |
+|---|---|---|---|
+| G-45 | **Minimize** HaroldWaitForAdvice (soft) | — (soft goal; operationalized by FR-029, FR-030) | A4-CR-2 (Rachel); T1:44; F2:22, F2:34 |
+
 ## 2. Sprint Goal Model
 
-Parallelogram = goal, hexagon = agent. "complete" = complete AND-refinement, "partial" = incomplete AND-refinement; separate arrows into one goal are OR-alternatives; grey dashed = rejected; dotted labeled lines = the conflicts and trade-off in §4; blue fill = goals added to the build in V2.
+Parallelogram = goal, hexagon = agent. "complete" = complete AND-refinement, "partial" = incomplete AND-refinement; separate arrows into one goal are OR-alternatives; grey dashed = rejected; dotted labeled lines = the conflicts and trade-offs in §4 and §7; blue fill = goals added to the build in V2; green fill = goal added for A4-CR-2.
 
 ```mermaid
 flowchart BT
@@ -71,6 +78,7 @@ flowchart BT
   G34[/"G-34: Avoid RachelAlerted If SlightlyLate"/]
   G35[/"G-35: Maximize Readability (soft)"/]
   G36[/"G-36: LargeTextAndButtons"/]
+  G45[/"G-45: Minimize HaroldWaitForAdvice (soft)"/]
 
   %% Refinements
   R1(("partial")) --> G1
@@ -122,6 +130,12 @@ flowchart BT
   R10(("partial")) --> G35
   G36 --- R10
 
+  %% A4-CR-2: when a high-risk wait passes 60 min, Dr. Nguyen is reminded (G-19) and Rachel,
+  %% if safety contact, is asked to check in (G-42). Partial: Dr. Nguyen still has to answer.
+  R14(("partial")) --> G45
+  G19 --- R14
+  G42 --- R14
+
   %% Agents
   App{{"MedicationApp"}}
   Harold{{"Harold"}}
@@ -146,11 +160,15 @@ flowchart BT
   G26 -. "conflict C1" .- G34
   G24 -. "conflict C2" .- G30
   G22 -. "trade-off" .- G31
+  G45 -. "trade-off T2" .- G20
+  G45 -. "trade-off T2" .- G31
 
   classDef rejected stroke-dasharray: 5 5,color:#888,stroke:#888
   class G26,R7 rejected
   classDef v2 fill:#dbeafe,stroke:#1d4ed8
   class G18,G19,G20 v2
+  classDef a4 fill:#dcfce7,stroke:#15803d
+  class G45 a4
 ```
 
 ## 3. Overlaps
@@ -208,6 +226,8 @@ flowchart BT
 - G-24 and G-25 depend on G-38 for risk level.
 - Alerts to Rachel depend on G-33 and G-42.
 - V2: G-19 depends on G-22 (a flag exists).
+- A4-CR-2: G-45 depends on G-20 (a dose is being withheld), G-19 (Dr. Nguyen is the one to answer)
+  and G-42 (Rachel is told only as safety contact).
 
 ## 6. V2 Revision
 
@@ -217,5 +237,33 @@ flowchart BT
 - **Decision:** build G-18, G-19 and G-20, which were already in the HW2 model (T1:44; F2:22, F2:34).
   R12 changes from V1's two OR-alternatives to one partial AND-refinement: Dr. Nguyen advises (G-19)
   and Harold waits until then (G-20).
-- **Open question:** if Dr. Nguyen doesn't answer, Harold keeps waiting (G-20). What should happen?
-  The C2 consent question also stays open.
+- **Former open question:** if Dr. Nguyen doesn't answer, Harold keeps waiting (G-20). Decided in
+  §7 (A4-CR-2). The C2 consent question stays open.
+
+## 7. A4-CR-2: Waiting too long for advice
+
+- **Change request (Rachel):** "If Dr. Nguyen doesn't get back to Dad, his blood thinner just sits
+  on hold and he waits, maybe all day. Nobody gets told that he is still waiting." (A4-CR-2)
+- **Classification:** change of intent. V2 holds the dose until advice arrives (G-20) and says
+  nothing about an answer that never comes.
+- **New goal:** G-45 **Minimize** HaroldWaitForAdvice (soft).
+- **Refinement:** stakeholder concern → G-45 → when a high-risk wait goes on too long, the people
+  who can help learn that Harold is *still* waiting, and the app doesn't decide for them → after
+  60 minutes without advice, Dr. Nguyen is reminded once and her entry is marked overdue (G-19),
+  Rachel is asked once to check in only as safety contact (G-42), Harold's card says who was told,
+  and the dose stays held (G-20). R14 is partial because Dr. Nguyen still has to answer.
+  Requirements: FR-029, FR-030 (spec User Story 7).
+
+### T2 — G-45 vs. G-20 and G-31: Shorter wait vs. dose withheld until advised and alert volume
+
+- **Rachel:** an important dose can sit on hold for hours "while everyone assumes someone else is
+  handling the problem" (A4-CR-2).
+- **Harold:** would rather wait for proper advice than take another dose (T1:44), and does not want
+  to be over-alerted (G-31; F1:29).
+- **Dr. Nguyen:** only she gives dosing advice (G-19; FR-028).
+- **Decision:** one escalation per high-risk wait at 60 minutes (120 at most), to Dr. Nguyen and,
+  if she is the safety contact, to Rachel; nothing new for Harold except who was told; the dose
+  stays held (FR-029, FR-030).
+- **Rejected alternatives:** releasing the dose or giving a default instruction at the limit
+  (violates G-20 and FR-028); repeating reminders until answered (G-31, alert volume); escalating
+  low-risk waits (G-25).

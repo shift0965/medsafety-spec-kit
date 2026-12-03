@@ -23,7 +23,8 @@ Start each walkthrough with **Reset demo** (clock 06:45, seed data from data-mod
 ## Validation walkthrough
 
 Each step lists the spec scenario it proves. Record results in `docs/traceability.md`.
-Steps marked *(V2)* changed in the V2 revision; section F is new in V2.
+Steps marked *(V2)* changed in the V2 revision; section F is new in V2. Section G covers waiting
+too long for advice (US7, FR-029, FR-030); its runs match acceptance scenarios S1–S5 of A4-CR-2.
 
 ### A. Confirm and record (US1)
 
@@ -103,7 +104,9 @@ Steps marked *(V2)* changed in the V2 revision; section F is new in V2.
 23. Reset. Advance to 15:00, tap **I took it** on Metoprolol, then **I already took it** ("taken
     late 15:00"). Advance to 18:30, tap **I took it** on Metoprolol and choose **Yes, I took
     another**. The card shows "Waiting for Dr. Nguyen's advice". Advance to 21:00: no Metoprolol
-    reminder at 20:00 and no missed flag for the 20:00 dose. → US6-3
+    reminder at 20:00 and no missed flag for the 20:00 dose. → US6-3 (At 21:00 this wait, which
+    started at 20:00, also reaches its limit, so Dr. Nguyen gets one reminder and the card shows
+    "Dr. Nguyen has been reminded."; see section G.)
 24. In Dr. Nguyen's view choose **Skip your next dose** for the duplicate flag. The 20:00 dose shows
     "Skipped (Dr. Nguyen's advice)"; advance to 22:00: still no missed flag; the duplicate flag is
     resolved. → US6-4
@@ -117,11 +120,67 @@ Steps marked *(V2)* changed in the V2 revision; section F is new in V2.
     **I took it** on Warfarin. No late-dose dialog appears; the card shows "Taken late at 09:15".
     → FR-027
 
+### G. Waiting too long for advice (US7)
+
+Start each run with **Reset demo**. "Contact on" means ticking **Rachel is my safety contact** in
+Harold's view straight after the reset. Low-risk missed entries for Levothyroxine (07:30) and
+Atorvastatin (22:00) are background and can be ignored. "Reminder" below means Dr. Nguyen's urgent
+"still waiting for your advice" alert, not a dose reminder.
+
+28. **S1, contact on.** Advance to 08:00, tap **I took it** on Warfarin and on Metoprolol. +5 min
+    (08:05): tap **I took it** on Metoprolol and choose **Yes, I took another**. Note Rachel's
+    message count (1, from the duplicate flag). Advance to 20:55: Metoprolol is held ("Waiting for
+    Dr. Nguyen's advice"); Dr. Nguyen has no reminder and her Metoprolol entry has no overdue
+    marker; Rachel has no new message; the card shows only the waiting message. → US7-1
+29. +5 min (21:00): in one update, Dr. Nguyen has one urgent "Metoprolol — Taken twice — still
+    waiting for your advice: Harold has been waiting since 20:00"; her **Flags awaiting advice**
+    shows the Metoprolol entry first with "Overdue since 20:00" and still exactly one Metoprolol
+    entry; Rachel has exactly one new "Please check in with Harold." with no medication details;
+    Harold's Metoprolol card shows the unchanged waiting message plus "Dr. Nguyen has been
+    reminded." and "Rachel has been asked to check in." in large text. The 20:00 dose has no
+    reminder, no **I took it** and no missed flag. → US7-2, US7-3
+30. Step +5 min up to 22:00, then go to 00:00 (+240 min): still exactly 1 reminder, 1 Metoprolol
+    entry and 1 extra Rachel message. → US7-6, SC-009
+31. **S2, contact off.** Advance to 08:00, tap **I took it** on Warfarin. Advance to 08:10, tap
+    **I'm not sure** on Metoprolol. Advance to 20:55 (nothing new), then 21:00: Dr. Nguyen is
+    reminded ("…waiting since 20:00") and the entry shows "Overdue since 20:00" at the top; Rachel's
+    view shows nothing new; Harold's card shows "Dr. Nguyen has been reminded." and never names
+    Rachel. → US7-4
+32. **S3, contact on.** Advance to 08:00, tap **I took it** on Metoprolol. Advance to 09:15 (Warfarin
+    was flagged missed at 09:00), tap **I took it** on Warfarin, then **Ask Dr. Nguyen**. Advance to
+    10:10: nothing new. +5 min (10:15): Dr. Nguyen is reminded ("…waiting since 09:15"), the Warfarin
+    entry shows "Overdue since 09:15" at the top, Rachel has one new message, and the card shows
+    both "who was told" lines. Nothing is recorded as taken, and **I took it** is still shown and
+    opens "This dose is late. Ask Dr. Nguyen before taking it." again (tap **Go back**). → US7-5
+33. Continue S3: at 10:20 tap **I took it** on Warfarin, then **I already took it**. The card shows
+    "Taken late at 10:20" with no waiting message and no "who was told" lines; Dr. Nguyen's Warfarin
+    entry is still listed, without the overdue marker; the reminder and Rachel's messages are still
+    there. Advance to 13:15: nothing new. → FR-029 (wait ends), FR-030
+34. **S3 variant.** Reset (contact on), repeat step 32 up to **Ask Dr. Nguyen** at 09:15. At 09:40
+    choose **I took it** → **I already took it**. Advance to 10:15, then 13:15: no reminder, no
+    overdue marker, no new Rachel message; the Warfarin flag is still open in Dr. Nguyen's list.
+    → US7-10
+35. **S4, low risk**, contact on and again contact off. Advance to 07:05, tap **I'm not sure** on
+    Levothyroxine. Advance to 08:00 and confirm Warfarin and Metoprolol. Advance to 20:00 and confirm
+    Metoprolol and Atorvastatin. Use **+1 h** to reach 07:00 the next day; at 08:00 confirm that
+    day's Warfarin and Metoprolol. From 07:55 to 11:00 the next day: 0 Dr. Nguyen alerts, 0 Rachel
+    messages and no overdue marker for Levothyroxine. → US7-7, SC-010
+36. **S5, answered in time.** Run S1 to 20:30. In Dr. Nguyen's view choose **Take your next dose as
+    usual** for the Metoprolol flag. In Harold's view the reminder appears; tap **I took it**: it is
+    recorded with no dialog. Advance to 21:00 and on to 00:00: no reminder, no overdue marker, no
+    new Rachel message, no "who was told" line. → US7-8, SC-010
+37. **Answered after escalation.** Run S1 to 21:00 (step 29). In Dr. Nguyen's view choose **Skip your
+    next dose**. The overdue marker and Harold's two lines disappear, the flag shows as resolved, and
+    the reminder and Rachel's message are still listed. → US7-9
+38. **Clock jump.** Run S1 to 08:05, then set the time directly to 21:30: one reminder (time 21:00)
+    saying "waiting since 20:00", and "Overdue since 20:00". In a second S1 run, at 20:00 **Next
+    event** goes to 21:00, the wait limit. → edge case "clock jumps past the wait limit", R16
+
 ## Expected automated checks
 
 `npm test` covers the invariants in [contracts/domain-api.md](./contracts/domain-api.md) (V2 adds
-10–13) and the rule-based acceptance scenarios (US2, US4, US5, US6). All must pass before a version is
-released (`v1-release` branch for V1, `main` for V2).
+10–13, the wait escalation adds 14–16) and the rule-based acceptance scenarios (US2, US4, US5, US6,
+US7). All must pass before a version is released (`v1-release` branch for V1, `main` for V2).
 
 ## Deploy
 

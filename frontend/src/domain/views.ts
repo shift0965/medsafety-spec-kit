@@ -5,6 +5,7 @@ import { addMinutes, describeRelative, formatHHMM, isSameDay } from "./time";
 import { effectiveRisk, effectiveWindow, findMedication, usesDefaults } from "./medications";
 import { findDose, latestConfirmation } from "./doses";
 import { heldDose } from "./advice";
+import { isOverdue } from "./waits";
 
 // FR-005
 export function lastTakenAt(state: AppState, medId: string) {
@@ -108,8 +109,23 @@ const flagsOfMedication = (state: AppState, medId: string) =>
 function waitingMessage(state: AppState, medId: string): string | null {
   const open = flagsOfMedication(state, medId).filter((f) => f.status === "open");
   if (open.some((f) => f.reason === "duplicate" || f.reason === "unsure")) return WAIT_FOR_ANOTHER;
-  if (open.some((f) => f.reason === "missed" && f.takenBeforeRequest === false)) return WAIT_FOR_IT;
+  // FR-029: "I already took it" after "Ask Dr. Nguyen" ends the wait, so only the status remains
+  const asked = (f: Flag) => f.reason === "missed" && f.takenBeforeRequest === false && findDose(state, f.doseId).status === "missed";
+  if (open.some(asked)) return WAIT_FOR_IT;
   return null;
+}
+
+const NGUYEN_TOLD = "Dr. Nguyen has been reminded.";
+const RACHEL_TOLD = "Rachel has been asked to check in.";
+
+// FR-029: who was told about an overdue wait; Rachel only if she was actually messaged
+function whoWasTold(state: AppState, medId: string): string[] {
+  const overdue = flagsOfMedication(state, medId).filter((f) => isOverdue(state, f));
+  if (overdue.length === 0) return [];
+  const rachelAsked = overdue.some((f) =>
+    state.alerts.some((a) => a.flagId === f.id && a.kind === "waitReminder" && a.recipient === "rachel"),
+  );
+  return rachelAsked ? [NGUYEN_TOLD, RACHEL_TOLD] : [NGUYEN_TOLD];
 }
 
 /** Doses an open unsure/duplicate flag is holding, including ones not yet due (R11). */
@@ -153,6 +169,8 @@ export interface HaroldCard {
   onHold: boolean;
   /** V2: unacknowledged "Dr. Nguyen: …" advice for this medication (FR-026). */
   advice: AdviceNotice[];
+  /** Who was told about an overdue wait (FR-029); empty while no wait on this medication is overdue. */
+  whoWasTold: string[];
   flags: string[];
 }
 
@@ -192,6 +210,7 @@ function haroldCards(state: AppState): HaroldCard[] {
       waitingForAdvice: waitingMessage(state, med.id),
       onHold: state.doses.some((d) => d.medicationId === med.id && (d.status === "held" || held.has(d.id))),
       advice: adviceNotices(state, med.id),
+      whoWasTold: whoWasTold(state, med.id),
       flags: dose ? state.flags.filter((f) => f.doseId === dose.id).map((f) => flagText(state, f, dose)) : [],
     };
   });
@@ -224,6 +243,11 @@ function alertText(alert: Alert, flag: Flag, dose: Dose, medName: string): strin
   if (alert.kind === "adviceRequest") {
     // FR-015 (V2)
     return `${medName} — advice requested — due ${due} (already taken: ${flag.takenBeforeRequest ? "yes" : "no"})`;
+  }
+  if (alert.kind === "waitReminder") {
+    // FR-029, FR-018: names the medication and reason, and says since when Harold has waited
+    const since = formatHHMM(flag.overdueSince!);
+    return `${medName} — ${reasonLabel[flag.reason]} — still waiting for your advice: Harold has been waiting since ${since}`;
   }
   if (alert.recipient === "nguyen") {
     const note = flag.note ? ` (${flag.note})` : "";
@@ -278,6 +302,8 @@ export interface NguyenOpenFlag {
   record: string;
   /** "Harold asked for advice (already taken: yes/no)" when requested (FR-015). */
   request: string | null;
+  /** "Overdue since HH:MM" (the wait start) while the wait is overdue (FR-029). */
+  overdueSince: string | null;
 }
 
 export interface NguyenDoseRow {
@@ -289,7 +315,7 @@ export interface NguyenDoseRow {
   flags: string[];
 }
 
-// FR-010, FR-011, FR-016, FR-018, FR-024, FR-027
+// FR-010, FR-011, FR-016, FR-018, FR-024, FR-027, FR-029
 export function nguyenView(state: AppState) {
   const medications: NguyenMedicationRow[] = state.medications.map((m) => ({
     id: m.id,
@@ -309,10 +335,16 @@ export function nguyenView(state: AppState) {
       confirmations: d.confirmations.map(formatHHMM),
       flags: state.flags.filter((f) => f.doseId === d.id).map((f) => flagText(state, f, d)),
     }));
-  // FR-024: every open flag, any reason and risk level (low-risk ones without an alert)
+  // FR-024: every open flag, any reason and risk level (low-risk ones without an alert), one entry
+  // each. FR-029: overdue entries first, longest wait first; the rest keep their order (stable sort)
   const openFlags: NguyenOpenFlag[] = state.flags
     .filter((f) => f.status === "open")
-    .map((f) => {
+    .map((f) => ({ f, overdue: isOverdue(state, f) ? f.overdueSince : null }))
+    .sort((a, b) => {
+      if (a.overdue === null || b.overdue === null) return Number(a.overdue === null) - Number(b.overdue === null);
+      return a.overdue.localeCompare(b.overdue);
+    })
+    .map(({ f, overdue }) => {
       const d = findDose(state, f.doseId);
       return {
         flagId: f.id,
@@ -325,6 +357,7 @@ export function nguyenView(state: AppState) {
           f.adviceRequestedAt === null
             ? null
             : `Harold asked for advice (already taken: ${f.takenBeforeRequest ? "yes" : "no"})`,
+        overdueSince: overdue === null ? null : `Overdue since ${formatHHMM(overdue)}`,
       };
     });
   return { medications, doseLog, openFlags, alerts: alertViews(state, "nguyen") };

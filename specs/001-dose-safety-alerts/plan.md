@@ -1,6 +1,6 @@
 # Implementation Plan: Dose Confirmation and Risk-Based Missed/Duplicate-Dose Alerts
 
-**Branch**: `main` (spec folder `001-dose-safety-alerts`) | **Date**: 2026-11-14, V2 revision 2026-11-15 | **Spec**: [spec.md](./spec.md)
+**Branch**: `a4-living-jackie` (spec folder `001-dose-safety-alerts`) | **Date**: 2026-11-14, V2 revision 2026-11-15, wait escalation (A4-CR-2) 2026-12-02 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `specs/001-dose-safety-alerts/spec.md`
 
@@ -21,6 +21,18 @@ own (FR-028). An open duplicate or unsure flag puts the medication on hold, so i
 no reminder or missed flag until advice arrives (FR-008, FR-009). A late high-risk dose sends
 Dr. Nguyen an advice request (FR-015). The new rules live in one new domain module, `advice.ts`
 (research R11–R14).
+
+**Waiting too long for advice** (User Story 7, FR-029, FR-030; G-45; change request A4-CR-2) adds,
+on the same stack: when a high-risk wait (a held dose after a duplicate or unsure flag, or "Ask
+Dr. Nguyen" on a missed dose) reaches 60 minutes on the simulated clock without ending, `tick`
+sends Dr. Nguyen one urgent reminder, marks her existing "Flags awaiting advice" entry "Overdue
+since <wait start>" and moves it to the top, sends Rachel one more check-in message if she is the
+safety contact, and Harold's card says who was told. The hold, the late-dose check and the "no
+dosing advice" rule are unchanged. The wait is derived from the flag and its held dose; only the
+escalation is stored (`Flag.overdueSince` and `waitReminder` alerts). The rules live in one new
+domain module, `waits.ts` (research R15–R16). It also fixes one V2 gap the spec now rules out:
+after "Ask Dr. Nguyen" and then "I already took it", the card stops showing the waiting message
+(the wait has ended; FR-028 shows only the status).
 
 ## Technical Context
 
@@ -45,7 +57,7 @@ module (research R2)
 to static files deployable at two separate URLs (v1, v2); large-print rules for Harold (≥ 24 px
 text, ≥ 64 px buttons)
 
-**Scale/Scope**: 1 patient, 3 roles, 4 mock medications, 1 simulated day at a time, 3 views + demo bar; V2 adds 4 advice options and one Dr. Nguyen panel
+**Scale/Scope**: 1 patient, 3 roles, 4 mock medications, 1 simulated day at a time, 3 views + demo bar; V2 adds 4 advice options and one Dr. Nguyen panel; wait escalation adds one flag field, one alert kind and no new screen or button
 
 ## Constitution Check
 
@@ -53,15 +65,17 @@ text, ≥ 64 px buttons)
 
 | Principle | Check | Pre-research | Post-design |
 |---|---|---|---|
-| I. Stakeholder Traceability | Every FR in spec cites goal ID + evidence; domain functions and tests are tagged with FR IDs ([contracts/domain-api.md](./contracts/domain-api.md)); UI elements map to FRs ([contracts/ui-views.md](./contracts/ui-views.md)); quickstart steps map to scenarios | PASS | PASS |
-| II. Sprint Scope Discipline | V1: only the 13 sprint goals. V2: adds only G-18, G-19, G-20 from the goal model's "Added in V2" table; free-text messaging stays out of scope; team assumptions (advice list, unsure hold, release timing) recorded in spec | PASS | PASS |
-| III. Preserve Conflicts and Decisions | C1 → routing table; C2 → consent tiers and `checkInOnly` content (Rachel never sees advice in V2); C3 → window snapshot + state machine; G-26 kept as rejected in spec; open questions kept open (consent; no answer from Dr. Nguyen → Harold keeps waiting, no fallback) | PASS | PASS |
-| IV. Specification Before Implementation | Plan derives only from spec; V2 spec revised before this plan; every requirement has acceptance scenarios (US6 for FR-024–FR-028); quickstart exercises all of them; V1 preserved at commit `c20caf5` / `v1` tag | PASS | PASS |
+| I. Stakeholder Traceability | Every FR in spec cites goal ID + evidence; domain functions and tests are tagged with FR IDs ([contracts/domain-api.md](./contracts/domain-api.md)); UI elements map to FRs ([contracts/ui-views.md](./contracts/ui-views.md)); quickstart steps map to scenarios. Wait escalation: FR-029/FR-030 cite G-45 and A4-CR-2; G-45 is in `docs/goal-model.md` §7 (T074) | PASS | PASS |
+| II. Sprint Scope Discipline | V1: only the 13 sprint goals. V2: adds only G-18, G-19, G-20 from the goal model's "Added in V2" table; free-text messaging stays out of scope; team assumptions (advice list, unsure hold, release timing) recorded in spec. Wait escalation builds only G-45, allowed by the constitution's Principle II since v1.2.0 (T075) | PASS | PASS |
+| III. Preserve Conflicts and Decisions | C1 → routing table; C2 → consent tiers and `checkInOnly` content (Rachel never sees advice, Dr. Nguyen's reminder or the overdue marker); C3 → window snapshot + state machine; G-26 kept as rejected in spec; the former open question "no answer from Dr. Nguyen" is now decided in the spec (FR-029, FR-030; trade-off G-45 vs. G-20/G-31 with its rejected alternatives), and the plan follows that decision without re-deciding it; consent question C2 stays open | PASS | PASS |
+| IV. Specification Before Implementation | Plan derives only from spec; V2 spec revised before this plan; every requirement has acceptance scenarios (US6 for FR-024–FR-028, US7 for FR-029–FR-030); quickstart exercises all of them; V1 preserved at commit `c20caf5` / `v1` tag; V2 preserved on `main`, and the wait escalation is built on branch `a4-living-jackie` | PASS | PASS |
 | V. Simple, Accessible, Mock-Data Prototype | Static Vite build, mock data, no backend/auth/real messaging; large-print rules (R7) | PASS | PASS |
-| Safety, Privacy and Consent Constraints | Routing and Rachel-view invariants 1–5 in domain contract | PASS | PASS |
+| Safety, Privacy and Consent Constraints | Routing and Rachel-view invariants 1–5 in domain contract; escalation invariants 14–16 (once per wait, never before the limit, never low risk, never to Harold, Rachel only `checkInOnly`); a held dose stays held (invariants 10–11) | PASS | PASS |
 | Workflow and Quality Gates | Repo layout `frontend/`, `specs/`, `docs/`; learning log left to the team; `v1-release` branch published only after the quickstart passes on the deployed URL | PASS | PASS |
 
-No violations, so Complexity Tracking is empty.
+No violations, so Complexity Tracking is empty. G-45 was added to the goal model (T074) and the
+constitution's Principle II was amended to allow it (v1.2.0, T075, a team decision) before any
+wait-escalation code was written.
 
 ## Project Structure
 
@@ -102,6 +116,7 @@ frontend/
 │   │   ├── alerts.ts           # routeFlag: urgency + recipients + content level
 │   │   ├── consent.ts          # safety contact, sharing, rachelView filter
 │   │   ├── advice.ts           # V2: holds, advice requests, giveAdvice, acknowledgeAdvice
+│   │   ├── waits.ts            # high-risk waits: waitStart, escalateWaits (FR-029, FR-030)
 │   │   └── views.ts            # haroldView, nguyenView, rachelView queries
 │   ├── state/
 │   │   └── store.tsx           # React context + reducer calling domain functions, localStorage
@@ -116,11 +131,11 @@ frontend/
 │   │   ├── AlertList.tsx
 │   │   ├── ConfirmDuplicateDialog.tsx
 │   │   ├── LateDoseDialog.tsx  # V2: "Ask Dr. Nguyen" / "I already took it"
-│   │   └── AdvicePanel.tsx     # V2: Dr. Nguyen's flags awaiting advice + advice buttons
+│   │   └── AdvicePanel.tsx     # V2: Dr. Nguyen's flags awaiting advice + advice buttons; overdue marker
 │   └── styles/
 │       └── app.css             # large-print tokens for Harold's view
 └── tests/
-    └── domain/                 # Vitest, one file per user story (V2 adds us6-advice.test.ts)
+    └── domain/                 # Vitest, one file per user story (V2 adds us6-advice.test.ts; US7 adds us7-wait-escalation.test.ts)
 
 docs/
 ├── goal-model.md               # existing

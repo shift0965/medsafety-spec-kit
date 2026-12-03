@@ -11,8 +11,8 @@ flag and alert safety loop — G-4, G-7, G-8, G-17, G-43, G-38, G-22, G-24, G-25
 G-36."
 
 **Source model**: `docs/goal-model.md` (Sprint 1, V1, and §6 V2 Revision). Evidence codes refer to
-the interview transcripts (T1 Harold, T2 Rachel, T3 Dr. Nguyen) and follow-up interviews (F1 Harold,
-F2 Rachel).
+the interview transcripts (T1 Harold, T2 Rachel, T3 Dr. Nguyen), follow-up interviews (F1 Harold,
+F2 Rachel) and stakeholder change requests (A4-CR-2 Rachel).
 
 ## V2 changes
 
@@ -193,7 +193,7 @@ view, then open Rachel's view and check exactly what she can see and receive for
 
 When a dose is flagged (missed, taken twice or "not sure"), Dr. Nguyen sees it and answers with
 advice from a short list. Harold waits until the advice arrives and then sees it on that
-medication. The flag is marked resolved. After a second dose, the next dose of that medication is
+medication (if a high-risk wait goes on too long, see Story 7). The flag is marked resolved. After a second dose, the next dose of that medication is
 held until Dr. Nguyen has answered, so the app never invites a third dose. The app itself never
 gives dosing advice.
 
@@ -234,7 +234,77 @@ skipped as advised.
 7. **Given** a flag was resolved, **When** anyone views it later, **Then** it still appears,
    marked resolved with the advice and time, and earlier alerts are not withdrawn. *(FR-027)*
 8. **Given** any flag is awaiting advice, **When** Harold views the medication, **Then** the app
-   shows no dosing instruction of its own, only the waiting message. *(FR-028)*
+   shows no dosing instruction of its own, only the waiting message (and, after the wait limit,
+   who was told, Story 7). *(FR-028)*
+
+---
+
+### User Story 7 - People who can help learn that Harold is still waiting (Priority: P1)
+
+When Harold has been waiting too long for Dr. Nguyen's advice on a high-risk medication, the app
+tells the people who can help that he is **still** waiting. Dr. Nguyen gets one urgent reminder and
+her entry for that flag is marked overdue, Rachel is asked once more to check in if she is his
+safety contact, and Harold's card says who was told. The app doesn't decide for them: the dose
+stays held and the app gives no dosing instruction.
+
+**Why this priority**: Rachel: "If Dr. Nguyen doesn't get back to Dad, his blood thinner just sits
+on hold and he waits, maybe all day. Nobody gets told that he is still waiting." (A4-CR-2). An
+important dose left on hold with no answer can leave Harold without his medication for hours while
+everyone assumes someone else is handling it. Holding the dose (G-20) is only safe if the wait
+ends.
+
+**Independent Test**: Hold a high-risk dose (duplicate or unsure) or choose "Ask Dr. Nguyen" on a
+missed high-risk dose, give no advice, and step the simulated clock past 60 minutes from the wait
+start. Check Dr. Nguyen's alerts and list, Rachel's messages (safety contact on and off) and
+Harold's card at +55, +60 and +240 minutes.
+
+**Goals**: G-45, G-20, G-19, G-42 (supports G-18)
+
+**Acceptance Scenarios**:
+
+1. **Given** Rachel is Harold's safety contact and Metoprolol's 20:00 dose is held by an open
+   duplicate flag (Harold chose "Yes, I took another" at 08:05), **When** the time is 20:55 with no
+   advice, **Then** nothing new is sent or shown: Dr. Nguyen has no reminder, her entry has no
+   overdue marker, Rachel has no new message and Harold's card shows only the waiting message.
+   *(FR-029)*
+2. **Given** the same wait, **When** the time reaches 21:00 with no advice, **Then** in the same
+   update Dr. Nguyen receives one urgent reminder naming Metoprolol and saying Harold has been
+   waiting since 20:00; her existing Metoprolol entry in "Flags awaiting advice" shows "Overdue
+   since 20:00" and moves to the top, with no new entry; Rachel receives one more "Please check in
+   with Harold." with no medication details; and Harold's Metoprolol card shows "Dr. Nguyen has
+   been reminded." and "Rachel has been asked to check in." below the unchanged waiting message.
+   *(FR-029)*
+3. **Given** the escalation in scenario 2, **When** Harold views Metoprolol at 21:00 and later,
+   **Then** the 20:00 dose is still held: no reminder, no "I took it", no missed flag when its
+   window closes at 21:00, and no dosing instruction. *(FR-030, FR-009, FR-028)*
+4. **Given** Rachel is not the safety contact and Metoprolol's 20:00 dose is held by an open unsure
+   flag (Harold chose "I'm not sure" at 08:10), **When** the time reaches 21:00 with no advice,
+   **Then** Dr. Nguyen is reminded and her entry is marked overdue as in scenario 2, Rachel
+   receives nothing, and Harold's card shows "Dr. Nguyen has been reminded." without naming
+   Rachel. *(FR-029, FR-021)*
+5. **Given** Warfarin (high risk) was flagged missed at 09:00 and Harold chose "Ask Dr. Nguyen" at
+   09:15, **When** the time reaches 10:15 with no advice, **Then** Dr. Nguyen is reminded that
+   Harold has been waiting since 09:15, her Warfarin entry shows "Overdue since 09:15" at the top,
+   Rachel (if safety contact) is asked to check in, Harold's card shows who was told, nothing is
+   recorded as taken, and the card keeps its "I took it" button, which opens the late-dose check
+   again. *(FR-029, FR-030, FR-015)*
+6. **Given** a wait was escalated, **When** it continues without advice for hours (e.g. 4 hours
+   after the start), **Then** there is still exactly one reminder to Dr. Nguyen, one extra message
+   to Rachel and one entry for that flag. *(FR-029)*
+7. **Given** Levothyroxine (low risk) is marked "I'm not sure" and its next dose is held, **When**
+   any amount of time passes without advice, **Then** there is no reminder to Dr. Nguyen, no message
+   to Rachel and no overdue marker. *(FR-029, FR-017)*
+8. **Given** Metoprolol's 20:00 dose is held as in scenario 1, **When** Dr. Nguyen chooses "Take
+   your next dose as usual" at 20:30, **Then** the wait ends as in Story 6 and nothing is escalated
+   at 21:00 or later. *(FR-030, FR-027)*
+9. **Given** a wait was escalated as in scenario 2, **When** Dr. Nguyen then gives advice, **Then**
+   the flag is resolved and the hold lifted as in Story 6, the overdue marker and Harold's
+   "has been reminded" / "asked to check in" lines disappear, and the reminder and Rachel's
+   message are not withdrawn. *(FR-030, FR-027)*
+10. **Given** Harold chose "Ask Dr. Nguyen" on the missed Warfarin dose at 09:15, **When** he
+    chooses "I already took it" at 09:40, **Then** the dose is recorded as "taken late" at 09:40,
+    the wait ends, nothing is escalated at 10:15 or later, and the flag stays open in Dr. Nguyen's
+    list for her review. *(FR-029, FR-015, FR-027)*
 
 ---
 
@@ -248,8 +318,29 @@ skipped as advised.
   both the unsure mark and the confirmation time, and the flag stays open until Dr. Nguyen
   answers it (FR-027).
 - **Held dose passes its due time before advice arrives** (V2): it gets no reminder and no missed
-  flag while held. If the advice is not "Skip your next dose", the dose becomes due when the
-  advice is given and its window counts from then (team assumption).
+  flag while held, including after the wait is escalated (FR-030). If the advice is not "Skip your
+  next dose", the dose becomes due when the advice is given and its window counts from then (team
+  assumption).
+- **Dr. Nguyen doesn't answer**: on a high-risk medication, after 60 minutes of waiting she is
+  reminded once, and Rachel is asked once to check in if she is the safety contact (FR-029). After
+  that nothing more is sent. The dose stays held and Harold keeps waiting until she answers
+  (FR-030). On a low-risk medication nothing is escalated (FR-017).
+- **Simulated clock jumps past the wait limit** (e.g. +1 h from 20:30 to 21:30): the escalation
+  happens once, in the first update at or after the limit. The overdue marker and Dr. Nguyen's
+  reminder both still give the wait start, 20:00.
+- **"Ask Dr. Nguyen" chosen again during the same wait**: the wait keeps its first start time and
+  is escalated only once.
+- **"I already took it" during an "Ask Dr. Nguyen" wait**: the dose is recorded as "taken late"
+  (FR-015) and Harold is no longer waiting, so the wait ends and nothing is escalated afterwards.
+  If the wait was already escalated, the overdue marker and Harold's "who was told" lines
+  disappear as when advice arrives (FR-030). The flag stays open for Dr. Nguyen's review until she
+  gives advice (FR-027).
+- **Several high-risk waits at once** (e.g. Warfarin and Metoprolol): each is escalated once when
+  its own limit is reached, with its own reminder and, when Rachel is the safety contact, its own
+  check-in message (as FR-021 does per flag). A card shows each "who was told" line only once.
+- **Safety contact changed during a wait**: the setting at the moment the limit is reached decides
+  whether Rachel is messaged and named on Harold's card. Turning it on afterwards sends nothing for
+  that wait, and turning it off afterwards withdraws nothing (team assumption).
 - **Advice on a flag whose dose was already confirmed** (e.g. unsure, then remembered): the advice
   is still shown and resolves the flag; nothing new is recorded.
 - **Rachel and advice** (V2): Rachel never sees Dr. Nguyen's advice; for shared medications she
@@ -263,7 +354,8 @@ skipped as advised.
   shows the FR-009 prompt instead (team assumption). Outside the 2-hour lead time, the card shows
   the next due time and no confirm button.
 - **Rachel is safety contact and the medication is also shared**: she gets the "please check in"
-  message on a high-risk flag and can see that medication's status in her view.
+  message on a high-risk flag (and again when its wait is escalated) and can see that medication's
+  status in her view. She never sees Dr. Nguyen's reminder or the overdue marker.
 - **Medication not shared but flagged low-risk**: Rachel sees and receives nothing.
 
 ## Requirements *(mandatory)*
@@ -326,7 +418,8 @@ Each requirement lists its goal model reference and interview evidence (Constitu
   For a high-risk medication, System MUST first show "This dose is late. Ask Dr. Nguyen before
   taking it." with two choices: "Ask Dr. Nguyen" (records nothing; Harold waits for advice) and
   "I already took it" (records "taken late"). Either choice MUST send Dr. Nguyen an urgent "advice
-  requested" alert for that flag, saying whether Harold has already taken it. *(G-8, G-22, G-19,
+  requested" alert for that flag, saying whether Harold has already taken it. After "Ask
+  Dr. Nguyen", the card keeps "I took it", which opens this check again. *(G-8, G-22, G-19,
   G-20; T3:55; T1:44; F2:26, F2:34)*
 
 **Alerts**
@@ -345,9 +438,10 @@ Each requirement lists its goal model reference and interview evidence (Constitu
   G-33; T3:33; F1:23)*
 - **FR-020**: Harold MUST be able to designate and un-designate Rachel as his safety contact.
   *(G-42; T1:46; T3:33)*
-- **FR-021**: When Rachel is the safety contact, System MUST send her an urgent "please check in
-  with Harold" message for every high-risk flag, containing no medication name, dose, time or
-  reason. *(G-42, G-24; T2:45; T3:33)*
+- **FR-021**: When Rachel is the safety contact, System MUST send her one urgent "Please check in
+  with Harold." message for every high-risk flag when it is raised, and one more if the high-risk
+  wait on that flag reaches its limit (FR-029). These messages MUST contain no medication name,
+  dose, time or reason. *(G-42, G-24, G-45; T2:45; T3:33; A4-CR-2)*
 - **FR-022**: Harold MUST be able to share and un-share individual medications with Rachel; for
   shared medications only, Rachel MUST see name, due time and current status. *(G-33; T1:28;
   F1:23)*
@@ -355,8 +449,9 @@ Each requirement lists its goal model reference and interview evidence (Constitu
 **Advice and resolving flags (added in V2; FR-023 is retired and not reused)**
 
 - **FR-024**: Dr. Nguyen's view MUST list every open flag, missed, duplicate or unsure and of
-  either risk level, with medication, reason, dose time and the dose's record. Low-risk flags
-  appear in this list without an alert (FR-017 unchanged). *(G-19, G-18; F2:22, F2:34; listing
+  either risk level, in one entry per flag, with medication, reason, dose time and the dose's
+  record. Low-risk flags appear in this list without an alert (FR-017 unchanged). Overdue entries
+  (FR-029) come first, longest wait first (team assumption). *(G-19, G-18; F2:22, F2:34; listing
   low-risk flags is a team assumption)*
 - **FR-025**: Dr. Nguyen MUST be able to answer any open flag by choosing one advice option from a
   fixed list: "Take it now", "Skip your next dose", "Take your next dose as usual", "Please call
@@ -370,10 +465,41 @@ Each requirement lists its goal model reference and interview evidence (Constitu
   already seen the record). Resolved flags MUST stay visible and alerts
   MUST NOT be withdrawn. *(G-18; T1:44; F2:22)*
 - **FR-028**: System MUST NOT give dosing advice of its own. While an unsure or duplicate flag
-  awaits advice, or after "Ask Dr. Nguyen", Harold sees only the waiting message; an open missed
-  flag shows only its status (e.g. "Missed", "Taken late at 09:15"). Every dosing instruction
-  comes from Dr. Nguyen's chosen option.
+  awaits advice, or after "Ask Dr. Nguyen", Harold sees only the waiting message, plus the FR-029
+  lines saying who was told once the wait limit is reached; an open missed flag shows only its
+  status (e.g. "Missed", "Taken late at 09:15"). Every dosing instruction comes from Dr. Nguyen's
+  chosen option.
   *(G-20, G-19; F2:26; T1:44)*
+
+**Waiting too long for advice**
+
+- **FR-029**: A **high-risk wait** applies to high-risk medications only. It starts at the due time
+  of a dose held by an open duplicate or unsure flag (FR-008, FR-009), or at the moment Harold
+  chooses "Ask Dr. Nguyen" on a missed dose (FR-015). It ends when Dr. Nguyen gives advice on that
+  flag (FR-027), or, for an "Ask Dr. Nguyen" wait, when Harold chooses "I already took it" and the
+  dose is recorded (FR-015); the flag then stays open for her review. When a high-risk wait reaches
+  its **wait limit**, 60 minutes after the start on the simulated clock, without having ended,
+  System MUST, once per wait and in the same update:
+  1. send Dr. Nguyen one urgent reminder that names the medication and flag reason (FR-018) and
+     says Harold has been waiting since the start time (e.g. "Harold has been waiting since
+     20:00");
+  2. mark the flag's existing entry in "Flags awaiting advice" as "Overdue since HH:MM" with the
+     wait start time, the same time as the reminder (e.g. "Overdue since 20:00"), and move it to
+     the top of the list, without adding an entry (FR-024);
+  3. if Rachel is the safety contact, send her one more "Please check in with Harold." message
+     with no medication details (FR-021);
+  4. add "Dr. Nguyen has been reminded." to that medication's card in Harold's view, plus "Rachel
+     has been asked to check in." when she was messaged, in large text (FR-006). This is not a new
+     alert, and Harold's existing alerts and waiting message keep their wording.
+
+  Nothing is escalated before the limit or more than once per wait, and waits on low-risk
+  medications are never escalated (FR-017). *(G-45, G-20, G-19, G-42; A4-CR-2; T1:44; F2:22,
+  F2:34; T2:45)*
+- **FR-030**: The escalation MUST NOT release a held dose, show a reminder or "I took it" for it,
+  raise a missed flag for it, or give any dosing instruction (FR-008, FR-009, FR-028). After "Ask
+  Dr. Nguyen", the card keeps "I took it" as in FR-015. When the wait ends (advice as in FR-027, or
+  "I already took it" as in FR-029), the overdue marker and Harold's FR-029 lines disappear, and
+  the reminder and Rachel's message are not withdrawn. *(G-20, G-18, G-45; A4-CR-2; T1:44)*
 
 ### Key Entities
 
@@ -384,10 +510,12 @@ Each requirement lists its goal model reference and interview evidence (Constitu
   unsure mark.
 - **Flag**: a safety concern on a dose. Attributes: dose, reason (missed, duplicate, unsure),
   raised time, risk level inherited from the medication; V2 adds open/resolved and the advice
-  that resolved it.
+  that resolved it. A high-risk flag Harold waits on also has a wait start and, once the wait
+  limit is reached, an overdue mark showing that start time (FR-029).
 - **Advice** (V2): Dr. Nguyen's answer to a flag. Attributes: flag, option from the fixed list,
   time given, acknowledged by Harold (yes/no).
-- **Alert / Notice**: a message caused by a flag. Attributes: flag, recipient (Harold,
+- **Alert / Notice**: a message caused by a flag, or by its wait reaching the limit (Dr. Nguyen's
+  reminder and Rachel's extra check-in, FR-029). Attributes: flag, recipient (Harold,
   Dr. Nguyen, Rachel), urgency (urgent or routine), content level (full details or
   "check in" only).
 - **Consent settings**: Harold's choices: Rachel designated as safety contact (yes/no) and the
@@ -408,7 +536,8 @@ Carried from `docs/goal-model.md` §3–§4 (Constitution Principle III).
 | Overlap | G-7 requested by Harold, Rachel and Dr. Nguyen (T1:14; T2:22; T3:55) | Combined into one confirm action (FR-003). | — |
 | Overlap | G-4 and HW2 G-32 (stop reminder once confirmed) | Combined (FR-001, FR-002). | — |
 | Overlap | G-17 and G-43 both serve G-16 | Implemented separately (FR-005, FR-007/FR-008). | — |
-| V2 | G-19 and G-20 were OR-alternatives under G-18 (R12/R13) | One partial AND-refinement: Dr. Nguyen advises and Harold waits (FR-024–FR-028; goal model §6). | Open: what happens if Dr. Nguyen doesn't answer. |
+| V2 | G-19 and G-20 were OR-alternatives under G-18 (R12/R13) | One partial AND-refinement: Dr. Nguyen advises and Harold waits (FR-024–FR-028; goal model §6). If she doesn't answer in time, see the next row. | — |
+| Trade-off | G-45 (minimize Harold's wait for advice) vs. G-20 (dose withheld until advised) and G-31 (alert volume) | After 60 minutes without advice on a high-risk wait, Dr. Nguyen is reminded and Rachel (if safety contact) asked to check in, once per wait; the dose stays held and the app doesn't decide (FR-029, FR-030; A4-CR-2). | Rejected: releasing the dose or giving a default instruction at the limit (G-20, FR-028); repeating reminders until answered (G-31); escalating low-risk waits (FR-017). |
 
 ### Out of Scope (V2)
 
@@ -432,11 +561,22 @@ Carried from `docs/goal-model.md` §3–§4 (Constitution Principle III).
   shared, and safety-contact messages contain 0 medication details.
 - **SC-006**: All text in Harold's view is readable at arm's length on a tablet by a reader
   needing large print (body text at least 18 pt equivalent; tap targets at least 1.5 cm high).
-- **SC-007**: Every functional requirement FR-001–FR-022 and FR-024–FR-028 can be traced to a goal
-  ID and interview evidence in `docs/traceability.md` and demonstrated through at least one
+- **SC-007**: Every functional requirement FR-001–FR-022 and FR-024–FR-030 can be traced to a goal
+  ID and stakeholder evidence in `docs/traceability.md` and demonstrated through at least one
   acceptance scenario.
 - **SC-008** (V2): In a walkthrough, 100% of flags can be resolved by Dr. Nguyen's advice, and 0
-  held doses produce a reminder or a missed flag before advice arrives.
+  held doses produce a reminder, an "I took it" button or a missed flag before advice arrives,
+  including after the wait limit.
+- **SC-009**: In walkthroughs of the three high-risk waits (held after duplicate, held after
+  unsure, "Ask Dr. Nguyen"), each with Rachel as safety contact on and off, 100% of waits without
+  advice are escalated at the wait limit: Dr. Nguyen's reminder, the overdue marker and Harold's
+  "who was told" line first appear at 60 minutes after the wait start (none at 55 minutes; at the
+  latest 120 minutes is the minimum acceptable). At 240 minutes there is exactly 1 reminder, exactly
+  1 list entry for that flag, exactly 1 extra Rachel message when she is the safety contact and 0
+  when she is not, and Rachel is never named on Harold's card when she is not the safety contact.
+- **SC-010**: 0 escalations (reminders, Rachel messages or overdue markers) for low-risk waits or
+  for waits that end before the limit (advice, or "I already took it" after "Ask Dr. Nguyen"), and
+  the extra Rachel messages contain 0 medication details.
 
 ## Assumptions
 
@@ -469,8 +609,12 @@ Carried from `docs/goal-model.md` §3–§4 (Constitution Principle III).
 - Every advice option, including "Please call me", resolves the flag and lifts the hold
   (FR-027); team assumption. **Open question (V2)**: should "Please call me" keep the next dose
   held until the call? To ask Dr. Nguyen.
-- **Open question (V2)**: if Dr. Nguyen doesn't answer, Harold keeps waiting and the held dose
-  stays held (G-20). What should happen? To ask Dr. Nguyen and Harold.
+- If Dr. Nguyen doesn't answer, the held dose stays held (G-20) and the people who can help are
+  told once that Harold is still waiting (FR-029, A4-CR-2). The wait limit is 60 minutes for every
+  high-risk medication, whatever its window, on the simulated clock; 120 minutes is the most that
+  is acceptable (A4-CR-2).
+- A held dose's wait starts at its due time, not when the flag was raised, because Harold is not
+  without that dose until it is due (A4-CR-2).
 - **Open question (for Dr. Nguyen)**: if a morning dose is taken late (e.g. 15:00), is the
   evening dose at 20:00 a duplicate risk? The 6-hour rule currently treats it as one.
 - **Open question (C2)**: whether an in-app opt-in counts as Harold's written consent for
@@ -485,3 +629,6 @@ Carried from `docs/goal-model.md` §3–§4 (Constitution Principle III).
 - Anything Rachel receives (FR-021, FR-022) depends on Harold's consent settings (FR-020, FR-022).
 - V2: advice (FR-024, FR-025) depends on a flag existing (FR-012, FR-013, FR-015); showing and
   resolving (FR-026, FR-027) depend on advice being given; holds (FR-008, FR-009) end with FR-027.
+- Escalation (FR-029, FR-030) depends on a held dose (FR-008, FR-009) or "Ask Dr. Nguyen"
+  (FR-015), on risk level (FR-010) and on the safety-contact setting (FR-020), and ends with
+  advice (FR-027) or, after "Ask Dr. Nguyen", with "I already took it" (FR-015).

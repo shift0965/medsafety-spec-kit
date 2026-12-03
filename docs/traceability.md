@@ -49,7 +49,7 @@ retired and not reused. Rows above keep the V1 status; the V2 status comes from 
 | FR-024 Dr. Nguyen lists every open flag (low-risk without an alert) | F2:22, F2:34 (low-risk listing: team assumption) | G-19, G-18 | `views.ts` `nguyenView` `openFlags`; `AdvicePanel.tsx` | Fully (every missed low-risk dose also waits here; a dose with a missed and a duplicate flag needs two answers) |
 | FR-025 Advice from a fixed list of four options | T1:44; F2:34 (list: team assumption) | G-19 | `types.ts` `AdviceOption`; `advice.ts` `giveAdvice`; `AdvicePanel.tsx` | Fully (the same four options appear for every reason, e.g. "Take it now" on a duplicate) |
 | FR-026 "Dr. Nguyen: <advice>" on the card and as a notice until OK | T1:44 | G-19, G-20 | `views.ts` `adviceNotices`; `advice.ts` `acknowledgeAdvice`; `MedicationCard.tsx`, `HaroldView.tsx` | Fully |
-| FR-027 Advice resolves the flag, lifts the hold, "Skip your next dose" skips it; next confirm has no FR-009/FR-015 prompt | T1:44; F2:22 | G-18 | `advice.ts` `giveAdvice`, `advisedSinceLastConfirmation`; `doses.ts` `confirmDose` | Partially: "Please call me" lifts the hold, so Harold gets the reminder and **I took it** before any call (G-20); with no answer the dose stays held (open question) |
+| FR-027 Advice resolves the flag, lifts the hold, "Skip your next dose" skips it; next confirm has no FR-009/FR-015 prompt | T1:44; F2:22 | G-18 | `advice.ts` `giveAdvice`, `advisedSinceLastConfirmation`; `doses.ts` `confirmDose` | Partially: "Please call me" lifts the hold, so Harold gets the reminder and **I took it** before any call (G-20); with no answer the dose stayed held (open question in V2, decided by A4-CR-2: FR-029, FR-030 below) |
 | FR-028 No dosing advice from the app; only the waiting message while a flag awaits advice | F2:26; T1:44 | G-20, G-19 | `views.ts` `waitingMessage`; `LateDoseDialog.tsx` | Fully |
 
 **Summary:** V1: 19 Fully / 3 Partially / 0 Not satisfied (22 requirements) → V2: 26 Fully /
@@ -58,3 +58,22 @@ Fully; FR-027 is Partially.
 
 **V2 checks:** 58 domain tests pass (41 V1, with US2-1 and M4 updated for the revised FR-008 and
 FR-009, plus 17 for US6), and all 30 local walkthrough checks pass (quickstart steps 1–27).
+
+## A4-CR-2 changes (waiting too long for advice)
+
+Rachel's change request A4-CR-2 adds the soft goal G-45 (goal model §7) and FR-029, FR-030 (spec
+User Story 7), and revises FR-015, FR-021, FR-024 and FR-028. Branch `a4-living-jackie`. Tests:
+`us7-wait-escalation.test.ts` and invariants 14–16 in `helpers.ts`. Status is left for the team's
+evaluation.
+
+| Requirement | Evidence | Goal Model Reference | Code / Implementation | Status |
+|---|---|---|---|---|
+| FR-029 A high-risk wait reaching 60 min without advice: one urgent reminder to Dr. Nguyen ("waiting since HH:MM"), her existing entry marked "Overdue since HH:MM" and moved to the top, one more check-in for Rachel if safety contact, "who was told" on Harold's card | A4-CR-2; T1:44; F2:22, F2:34; T2:45 | G-45, G-20, G-19, G-42 | `waits.ts` `waitStart`, `escalateWaits`; `clock.ts` `tick`, `nextEvent`; `views.ts` `whoWasTold`, `nguyenView` `openFlags`, `alertText`; `AdvicePanel.tsx`; `MedicationCard.tsx` | To evaluate |
+| FR-030 The escalation never releases a held dose or gives dosing advice; advice or "I already took it" ends the wait, removes the marker and lines, withdraws nothing | A4-CR-2; T1:44 | G-20, G-18, G-45 | `waits.ts` `isOverdue`; `views.ts` | To evaluate |
+| FR-015 *(revised)* After "Ask Dr. Nguyen" the card keeps "I took it", which opens the late-dose check again | T3:55; T1:44; F2:26, F2:34 | G-8, G-22, G-19, G-20 | `views.ts` `confirmTarget`; `advice.ts` `respondToLateCheck` (unchanged code) | To evaluate |
+| FR-021 *(revised)* One check-in per high-risk flag, plus one more when its wait reaches the limit; no details | T2:45; T3:33; A4-CR-2 | G-42, G-24, G-45 | `alerts.ts` `routeFlag`; `waits.ts` `escalateWaits`; `consent.ts` `rachelView` | To evaluate |
+| FR-024 *(revised)* One entry per open flag; overdue entries first | F2:22, F2:34 | G-19, G-18 | `views.ts` `nguyenView` `openFlags` | To evaluate |
+| FR-028 *(revised)* Only the waiting message (plus the FR-029 lines once overdue); after "Ask Dr. Nguyen" then "I already took it", only the status | F2:26; T1:44 | G-20, G-19 | `views.ts` `waitingMessage`, `whoWasTold` | To evaluate (fixes the V2 card that kept "Please wait… before taking it." after "I already took it") |
+
+**A4-CR-2 checks:** 82 domain tests pass (58 existing, none edited, plus 24 for US7). AC-1–AC-4
+readings for S1–S5 are reported in the change's review, not in a separate evidence file.

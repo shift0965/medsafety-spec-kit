@@ -1,6 +1,6 @@
 ---
 
-description: "Task list for Dose Confirmation and Risk-Based Missed/Duplicate-Dose Alerts (V1 and V2)"
+description: "Task list for Dose Confirmation and Risk-Based Missed/Duplicate-Dose Alerts (V1, V2 and wait escalation)"
 ---
 
 # Tasks: Dose Confirmation and Risk-Based Missed/Duplicate-Dose Alerts
@@ -25,7 +25,7 @@ own.
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can run in parallel (different files, no dependencies on incomplete tasks)
-- **[Story]**: User story the task belongs to (US1–US6)
+- **[Story]**: User story the task belongs to (US1–US7)
 - All paths are relative to the repository root
 
 ---
@@ -251,3 +251,88 @@ advised (quickstart section F, steps 21–27).
 - [X] T071 Deploy V2 as a separate static site (V1 URL stays live; research R9) and replace the "Prototype V2 URL" `TODO` in `README.md`
 - [X] T072 Walk through `quickstart.md` against the deployed V2 URL; fix and redeploy if any step fails
 - [X] T073 Preserve V2 on GitHub (branch `main`) and replace the "GitHub Version 2" `TODO` in `README.md` with the link to it
+
+---
+
+# Waiting too long for advice (A4-CR-2, G-45)
+
+**Input**: [spec.md](./spec.md) User Story 7, FR-029 and FR-030, and the related changes to FR-015,
+FR-021, FR-024 and FR-028; research R15–R16; data-model.md (`Flag.overdueSince`, `waitReminder`
+alerts, derived `waitStart`); contracts invariants 14–16; quickstart section G. V1 and V2 tasks
+above stay as history; this change keeps the same stack.
+
+**Prerequisite**: V2 is preserved on `main`; this work is on branch `a4-living-jackie`. Phase 12
+must be complete before any code for this change is committed (plan, Constitution Check I and II).
+
+---
+
+## Phase 12: Governance gate (no code)
+
+**Purpose**: Close the two OPEN Constitution Check items so FR-029/FR-030 trace to a modelled goal
+inside the allowed scope.
+
+- [X] T074 Update `docs/goal-model.md`: add G-45 "Minimize the time Harold waits for advice" (soft goal, evidence A4-CR-2) with its refinement to the escalation behaviour (FR-029, FR-030); record the trade-off with G-20 (dose withheld until advised) and G-31 (alert volume) and the rejected alternatives exactly as in the spec's Conflict table (release or default instruction at the limit; repeated reminders; escalating low-risk waits); replace the §6 open question "if Dr. Nguyen doesn't answer" with that decision. Do not edit `docs/learning-log.md`
+- [X] T075 **Team decision (approved 2026-12-02, constitution v1.2.0):** amend `.specify/memory/constitution.md` through `/speckit-constitution` so Principle II allows G-45 for this change (Sync Impact Report, team agreement). An agent may draft the amendment but must not apply it without the team. Blocks T076 onward
+
+**Checkpoint**: G-45 exists in the goal model and the constitution allows it; Constitution Check I and II in plan.md can be set to PASS.
+
+---
+
+## Phase 13: Foundational for wait escalation (Blocking Prerequisites)
+
+- [X] T076 Extend `frontend/src/domain/types.ts` per data-model.md: `Flag` adds `overdueSince: Instant | null` ("the wait start, set once when the high-risk wait reaches the wait limit; null if never escalated", FR-029); `Alert.kind` adds `"waitReminder"`; export `WAIT_LIMIT_MINUTES = 60` (FR-029)
+- [X] T077 Fill the new field where flags are created: `raiseFlag` in `frontend/src/domain/flags.ts` sets `overdueSince: null`. Change `STORAGE_KEY` in `frontend/src/state/store.tsx` to `"medsafety-a4"` so a browser that ran V2 starts from the seed instead of loading flags without `overdueSince`
+- [X] T078 Run `npm test` in `frontend/` (after `npm install`): all existing V1 and V2 tests still pass before US7 work starts; note the test count
+
+**Checkpoint**: Types compile; V2 behaviour unchanged.
+
+---
+
+## Phase 14: User Story 7 - People who can help learn that Harold is still waiting (Priority: P1)
+
+**Goal**: One escalation per high-risk wait at 60 minutes: Dr. Nguyen reminded, her existing entry marked "Overdue since <wait start>" and moved to the top, Rachel asked once more to check in (safety contact only), Harold's card says who was told; the dose stays held and the app gives no dosing instruction (G-45, G-20, G-19, G-42).
+
+**Independent Test**: Quickstart section G, steps 28–38 (runs S1–S5 with the safety contact on and off).
+
+### Tests for User Story 7
+
+- [X] T079 [US7] Add invariants 14–16 from contracts/domain-api.md to `expectInvariants` in `frontend/tests/domain/helpers.ts`: 14 per flag at most one `waitReminder` alert to `nguyen` and at most one to `rachel`, none to `harold`; they exist only if `overdueSince` is set, the `nguyen` one whenever it is set; low-risk flags never have `overdueSince` or a `waitReminder`; 15 every `waitReminder` has `createdAt = overdueSince + 60 ≤ clock`; 16 `nguyenView(state).openFlags` has exactly one entry per open flag and no overdue entry after a non-overdue one. Keep invariant 2 counting only `kind: "flag"` alerts
+- [X] T080 [US7] Write `frontend/tests/domain/us7-wait-escalation.test.ts` (fails until T081–T083 exist), with builders `s1(contact)` (08:00 confirm Warfarin and Metoprolol; 08:05 Metoprolol `confirmDose` → `resolveDuplicateChoice(..., "tookAnother")`), `s2(contact)` (08:00 confirm Warfarin; 08:10 `markUnsure` Metoprolol 08:00) and `s3(contact)` (08:00 confirm Metoprolol; 09:15 `respondToLateCheck(Warfarin 08:00, "ask")`). Cases:
+  - US7-1 / FR-029: S1 contact on at 20:55: no `waitReminder` alert, `overdueSince` null, Metoprolol entry has `overdueSince: null`, card `whoWasTold` is `[]`, Rachel's alert count equals the count at 08:05
+  - US7-2 / FR-029, FR-021, FR-024: at 21:00 exactly one `nguyen` `waitReminder` with `createdAt` 21:00 whose text contains "Metoprolol" and "Harold has been waiting since 20:00"; `openFlags[0]` is the Metoprolol flag with "Overdue since 20:00" and there is exactly one Metoprolol entry; exactly one `rachel` `waitReminder` with `contentLevel: "checkInOnly"`; `whoWasTold` equals ["Dr. Nguyen has been reminded.", "Rachel has been asked to check in."]; `waitingForAdvice` is unchanged
+  - US7-3 / FR-030: at 21:00 and at 00:00 the 20:00 dose is `held`, `reminderShownAt` null, the card's `confirmTargetId` is not that dose, no missed flag for it, and no Harold alert of kind `waitReminder`
+  - US7-4 / FR-029, FR-021: S2 contact off at 21:00: Dr. Nguyen reminded ("since 20:00"), "Overdue since 20:00", no `rachel` alerts at all, `whoWasTold` equals ["Dr. Nguyen has been reminded."]
+  - US7-5 / FR-029, FR-015: S3 at 10:10 nothing; at 10:15 reminder "since 09:15", "Overdue since 09:15" first, Warfarin 08:00 has no confirmation, `confirmTargetId` is that dose and `needsLateCheck` is true
+  - US7-6 / B4: for S1, S2 and S3, contact on and off, tick from start + 55 to start + 120 in 5-minute steps, then to start + 240: the escalation first appears at start + 60, and at the end there is exactly 1 `nguyen` `waitReminder`, exactly 1 entry for the flag, and exactly 1 `rachel` `waitReminder` when contact is on (0 when off); `expectInvariants` after every step
+  - US7-7 / FR-017: S4 (Levothyroxine unsure at 07:05, confirm the other doses as in quickstart step 35, through 11:00 the next day), contact on and off: no `overdueSince` on any flag and no `waitReminder` alert
+  - US7-8 / FR-027: S1 with "Take your next dose as usual" at 20:30: no escalation through 00:00; the dose is released as in R13
+  - US7-9 / FR-030: S1 escalated at 21:00, then `giveAdvice(..., "skipNextDose")`: the Metoprolol entry leaves `openFlags`, `whoWasTold` is `[]`, and every earlier alert is still present
+  - US7-10 / FR-029: S3, then `respondToLateCheck(..., "alreadyTook")` at 09:40: no escalation through 13:15, the Warfarin missed flag is still in `openFlags` with `overdueSince: null`, and `waitingForAdvice` is `null` (FR-028: only the status "Taken late at 09:40")
+  - Edge "I already took it" after escalation: S3 escalated at 10:15, `alreadyTook` at 10:20: the overdue marker and `whoWasTold` disappear, the reminder and Rachel's message stay, and nothing more is sent through 13:15
+  - Edge "Ask Dr. Nguyen" again: S3, another `respondToLateCheck(..., "ask")` at 09:30 keeps `adviceRequestedAt` 09:15 and the escalation still happens once at 10:15
+  - Edge clock jump: S1 at 08:05, then `tick` straight to 21:30: one reminder with `createdAt` 21:00, `overdueSince` 20:00
+  - Edge several waits: S1 and S3 combined (contact on): each flag is escalated once at its own limit with its own Rachel message; each card's `whoWasTold` lists each line at most once
+  - Edge safety contact changed: contact off at the limit, turned on at 21:30 → no Rachel message and Rachel never named; contact on at the limit, turned off at 21:30 → nothing withdrawn and the card still says Rachel was asked
+  - B5 / FR-021: Rachel's message objects still have only the keys `createdAt`, `id`, `read`, and `JSON.stringify(rachelView(s))` contains no medication name, "overdue" or "waiting since"
+  - R16: S1 at 20:00, `nextEvent` returns 21:00
+
+### Implementation for User Story 7
+
+- [X] T081 [US7] Create `frontend/src/domain/waits.ts` (`// FR-029, FR-030`): `waitStart(state, flag)` per data-model.md (open and high-risk only; `duplicate`/`unsure` → its `heldDose`'s `dueAt` once that dose is `held`; `missed` → `adviceRequestedAt` when `takenBeforeRequest === false` and the dose is still `missed`; else `null`); `isOverdue(state, flag)`; `escalateWaits(state)`: for flags with `waitStart` set, `overdueSince === null` and `waitStart + WAIT_LIMIT_MINUTES <= clock`, sorted by wait limit, set `overdueSince = waitStart` and add the `nguyen` alert (`id: "alert:" + flagId + ":waitReminder:nguyen"`, urgent, full, `kind: "waitReminder"`, `createdAt` = wait limit) and, if `consent.rachelIsSafetyContact`, the `rachel` one (`:waitReminder:rachel`, urgent, `checkInOnly`). Never change a dose; never alert `harold`
+- [X] T082 [US7] Update `frontend/src/domain/clock.ts`: call `escalateWaits` at the end of `tick`, after holds and missed flags (R16); `nextEvent` also returns the wait limit of running waits that are not yet escalated
+- [X] T083 [US7] Update `frontend/src/domain/views.ts` per contracts: (a) `waitingMessage` shows "Please wait for Dr. Nguyen's advice before taking it." only while the asked-about dose is still `missed`, so "I already took it" leaves only the status (FR-028, FR-029); (b) `HaroldCard` adds `whoWasTold: string[]` ("Dr. Nguyen has been reminded." while some flag of the medication `isOverdue`; "Rachel has been asked to check in." when such a flag has a `rachel` `waitReminder` alert; each line once) (FR-029); (c) `NguyenOpenFlag` adds `overdueSince: string | null` ("Overdue since HH:MM", wait start, only while `isOverdue`) and `openFlags` puts overdue entries first, earliest first, others in their V2 order (FR-024, FR-029); (d) `alertText` renders `waitReminder` as "<medication> — <reason label> — still waiting for your advice: Harold has been waiting since HH:MM" (FR-029, FR-018). Leave Harold's existing alert wording unchanged
+- [X] T084 [P] [US7] Update `frontend/src/components/AdvicePanel.tsx`: show `overdueSince` as a prominent "Overdue since HH:MM" line on the existing entry (no new entry, same four advice buttons) (FR-024, FR-029; contracts/ui-views.md)
+- [X] T085 [P] [US7] Update `frontend/src/components/MedicationCard.tsx`: render each `whoWasTold` line below the waiting message as plain text (no button) with a class inside the `.harold` scope in `frontend/src/styles/app.css` that uses `var(--harold-text)` (≥ 24 px, at least 18 pt) (FR-006, FR-029, B6)
+- [X] T086 [US7] Check, without changing them unless needed: `RachelView.tsx` / `AlertList.tsx` show the extra Rachel message exactly like the first ("Please check in with Harold." + time); `NguyenView.tsx` lists the `waitReminder` in her alerts; `RoleSwitcher.tsx` unread counts include it (FR-021, FR-029)
+
+**Checkpoint**: Quickstart section G (steps 28–38) passes; all domain tests pass, including US7 and invariants 1–16.
+
+---
+
+## Phase 15: Polish, Evidence and Release
+
+- [X] T087 [P] Update `docs/traceability.md`: rows for FR-029 and FR-030 (evidence A4-CR-2, T1:44, F2:22, F2:34, T2:45; goals G-45, G-20, G-19, G-42; code `waits.ts`, `clock.ts` `tick`, `views.ts`, `AdvicePanel.tsx`, `MedicationCard.tsx`; tests `us7-wait-escalation.test.ts`) and updated rows for FR-015, FR-021, FR-024 and FR-028 as revised in spec.md; replace the FR-027 note "with no answer the dose stays held (open question)" with a pointer to FR-029/FR-030; status "To evaluate". Do not edit `docs/learning-log.md`
+- [X] T088 [P] Check Harold's view against SC-006 / B6 and the ui-views wording rules: the new lines are at least 18 pt (24 px), no new buttons, no dosing instruction, Harold's existing alerts and waiting messages keep their wording, Rachel is never named unless she was messaged
+- [X] T089 Run `npm test` and `npm run build` in `frontend/`. If any assertion in an existing test had to change, report it with the reason in the chat (B7)
+- [X] T090 Walk through all of `specs/001-dose-safety-alerts/quickstart.md` (A–G, steps 1–38) locally, then take the AC-1–AC-4 readings (S1–S3 contact on and off, S4 on and off, S5; readings from start + 55 to + 120 in 5-minute steps, then + 240) and report first-seen times and counts in the chat (no evidence file). Record failures as implementation defects or requirements issues
+- [ ] T091 **Skipped: deployment is done later by the group.** If this change is deployed, deploy it as its own static site (the V1 and V2 URLs stay live; research R9), repeat the T090 readings against the deployed build, and record the URL in `README.md`

@@ -16,6 +16,11 @@ export default function MedicationCard({ card, onTookIt, onNotSure, onAcknowledg
       <p className="med-card__status">{card.statusText}</p>
       <p className="med-card__last">{card.lastTakenText}</p>
       {card.waitingForAdvice && <p className="med-card__advice">{card.waitingForAdvice}</p>}
+      {card.escalationNotes.map((note) => (
+        <p key={note} className="med-card__escalation">
+          {note}
+        </p>
+      ))}
       {card.advice.map((a) => (
         <div key={a.id} className="med-card__nguyen">
           <p>{a.text}</p>

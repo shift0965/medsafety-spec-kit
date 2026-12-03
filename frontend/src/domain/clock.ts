@@ -4,6 +4,7 @@ import { dayOf, nextDay } from "./time";
 import { ensureDosesForDay, snapshotSettings, windowClosesAt } from "./doses";
 import { raiseFlag } from "./flags";
 import { isHeldDose } from "./advice";
+import { escalateOverdueWaits } from "./escalation";
 import { createSeedState } from "./seed";
 
 // FR-001, FR-008, FR-009, FR-012, FR-014, FR-016, FR-017, FR-021
@@ -42,7 +43,9 @@ export function tick(state: AppState, now: Instant): AppState {
     next = { ...next, doses: next.doses.map((d) => (d.id === id ? { ...d, status: "missed" } : d)) };
     next = raiseFlag(next, id, "missed", closesAt);
   }
-  return next;
+
+  // A4-CR-2 (QR-1): a high-risk wait that reached its limit tells Dr. Nguyen (and Rachel) once
+  return escalateOverdueWaits(next, now);
 }
 
 /** Next due time or window close after the clock, for the demo bar's "Next event" button. */

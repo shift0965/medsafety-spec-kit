@@ -153,7 +153,19 @@ export interface HaroldCard {
   onHold: boolean;
   /** V2: unacknowledged "Dr. Nguyen: …" advice for this medication (FR-026). */
   advice: AdviceNotice[];
+  /** A4-CR-2 (QR-1): who was told that Harold is still waiting; empty once advice arrives. */
+  escalationNotes: string[];
   flags: string[];
+}
+
+export const NGUYEN_REMINDED_TEXT = "Dr. Nguyen has been reminded.";
+export const RACHEL_ASKED_TEXT = "Rachel has been asked to check in.";
+
+// QR-1 item 4: only for flags still awaiting advice; Rachel is named only if she was messaged
+function escalationNotes(state: AppState, medId: string): string[] {
+  const escalated = flagsOfMedication(state, medId).filter((f) => f.status === "open" && f.escalation);
+  if (escalated.length === 0) return [];
+  return [NGUYEN_REMINDED_TEXT, ...(escalated.some((f) => f.escalation!.rachelAsked) ? [RACHEL_ASKED_TEXT] : [])];
 }
 
 function confirmTarget(state: AppState, medId: string): Dose | null {
@@ -192,6 +204,7 @@ function haroldCards(state: AppState): HaroldCard[] {
       waitingForAdvice: waitingMessage(state, med.id),
       onHold: state.doses.some((d) => d.medicationId === med.id && (d.status === "held" || held.has(d.id))),
       advice: adviceNotices(state, med.id),
+      escalationNotes: escalationNotes(state, med.id),
       flags: dose ? state.flags.filter((f) => f.doseId === dose.id).map((f) => flagText(state, f, dose)) : [],
     };
   });
@@ -224,6 +237,11 @@ function alertText(alert: Alert, flag: Flag, dose: Dose, medName: string): strin
   if (alert.kind === "adviceRequest") {
     // FR-015 (V2)
     return `${medName} — advice requested — due ${due} (already taken: ${flag.takenBeforeRequest ? "yes" : "no"})`;
+  }
+  if (alert.kind === "waitReminder") {
+    // A4-CR-2 (QR-1): who is waiting and since when; no dosing instruction (FR-028)
+    const since = flag.escalation ? formatHHMM(flag.escalation.waitStartedAt) : formatHHMM(alert.createdAt);
+    return `Reminder: ${medName} — Harold has been waiting for your advice since ${since}`;
   }
   if (alert.recipient === "nguyen") {
     const note = flag.note ? ` (${flag.note})` : "";
@@ -278,6 +296,8 @@ export interface NguyenOpenFlag {
   record: string;
   /** "Harold asked for advice (already taken: yes/no)" when requested (FR-015). */
   request: string | null;
+  /** A4-CR-2 (QR-1): "HH:MM" when the wait limit was reached with no advice, else null. */
+  overdueSince: string | null;
 }
 
 export interface NguyenDoseRow {
@@ -325,7 +345,11 @@ export function nguyenView(state: AppState) {
           f.adviceRequestedAt === null
             ? null
             : `Harold asked for advice (already taken: ${f.takenBeforeRequest ? "yes" : "no"})`,
+        overdueSince: f.escalation ? formatHHMM(f.escalation.escalatedAt) : null,
       };
-    });
+    })
+    // QR-1: the same entry (never a new one) moves to the top once overdue; the sort is stable,
+    // so every other flag keeps its V2 order
+    .sort((a, b) => Number(b.overdueSince !== null) - Number(a.overdueSince !== null));
   return { medications, doseLog, openFlags, alerts: alertViews(state, "nguyen") };
 }

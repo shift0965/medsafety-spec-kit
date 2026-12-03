@@ -66,6 +66,18 @@ export interface Flag {
   adviceRequestedAt: Instant | null;
   /** V2: "I already took it" (true) or "Ask Dr. Nguyen" (false). */
   takenBeforeRequest: boolean | null;
+  /** A4-CR-2 (QR-1): set once, when a high-risk wait reaches the wait limit with no advice. */
+  escalation: Escalation | null;
+}
+
+/** A4-CR-2 (QR-1): record of the single escalation of one high-risk wait. */
+export interface Escalation {
+  /** When Harold's wait started (due time of the held dose, or "Ask Dr. Nguyen"). */
+  waitStartedAt: Instant;
+  /** When the wait limit was reached; the entry is "overdue since" this time. */
+  escalatedAt: Instant;
+  /** Rachel was asked to check in (she was the safety contact at that moment). */
+  rachelAsked: boolean;
 }
 
 /** V2: fixed advice list (FR-025, team assumption). */
@@ -94,8 +106,11 @@ export interface Alert {
   recipient: PersonId;
   urgency: "urgent" | "routine";
   contentLevel: "full" | "checkInOnly";
-  /** V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015. */
-  kind: "flag" | "adviceRequest";
+  /**
+   * V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015.
+   * A4-CR-2: `waitReminder` = the one escalation alert of a high-risk wait (QR-1).
+   */
+  kind: "flag" | "adviceRequest" | "waitReminder";
   createdAt: Instant;
   read: boolean;
 }
@@ -114,6 +129,8 @@ export interface AppState {
   consent: ConsentSettings;
 }
 
+/** A4-CR-2: a high-risk wait escalates once it reaches 60 min (target; never above 120). */
+export const WAIT_LIMIT_MINUTES = 60;
 export const DEFAULT_WINDOW_MINUTES = 60;
 export const DEFAULT_RISK: RiskLevel = "high";
 /** Early confirmation allowed up to 2 h before the due time (FR-003, team assumption). */

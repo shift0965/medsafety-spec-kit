@@ -286,6 +286,11 @@ select:focus-visible {
   border-color: var(--accent);
 }
 
+/* A4-CR-2: who was told that Harold is still waiting; inherits the large Harold text size */
+.med-card__escalation {
+  font-weight: 700;
+}
+
 .med-card__flags {
   margin: 6px 0;
   padding-left: 1.2em;
@@ -410,6 +415,14 @@ td input[type="number"] {
   border: 1px solid var(--line);
   font-size: 12px;
   font-weight: 400;
+}
+
+.badge--overdue {
+  background: var(--urgent-bg, #fdecea);
+  border-color: var(--urgent-line);
+  color: var(--urgent-line);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .saved {

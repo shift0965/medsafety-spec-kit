@@ -18,6 +18,7 @@ export default function AdvicePanel({ flags, onAdvise }: Props) {
         <li key={f.flagId} className="advice-panel__item">
           <p>
             <strong>{f.medicationName}</strong> — {reasonLabel[f.reason]} — due {f.dueTime} — {f.riskLevel} risk
+            {f.overdueSince && <span className="badge badge--overdue">overdue since {f.overdueSince}</span>}
           </p>
           <p className="muted">Record: {f.record}</p>
           {f.request && <p className="advice-panel__request">{f.request}</p>}

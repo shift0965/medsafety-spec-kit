@@ -10,8 +10,8 @@ import { setSafetyContact, setShared } from "../domain/consent";
 import { acknowledgeAdvice, giveAdvice, respondToLateCheck, type LateCheckChoice } from "../domain/advice";
 import type { AdviceOption } from "../domain/types";
 
-// V2 adds fields, so a browser that ran V1 starts from the seed (T053)
-const STORAGE_KEY = "medsafety-v2";
+// V2 adds fields, so a browser that ran V1 starts from the seed (T053); A4-CR-2 adds Flag.escalation
+const STORAGE_KEY = "medsafety-v2-cr2";
 
 export type Action =
   | { type: "TICK"; now: Instant }

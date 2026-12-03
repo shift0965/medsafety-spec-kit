@@ -1,0 +1,428 @@
+[
+  {
+    "fr": "FR-003",
+    "what": "At 06:45 Warfarin (due 08:00, 75 min ahead) offers I took it",
+    "pass": true,
+    "observed": [
+      "I took it"
+    ]
+  },
+  {
+    "fr": "FR-003",
+    "what": "At 06:45 Atorvastatin (due 20:00, > 2 h ahead) offers no I took it",
+    "pass": true,
+    "observed": []
+  },
+  {
+    "fr": "FR-003",
+    "what": "One tap records the dose (no dialog)",
+    "pass": true,
+    "observed": "Taken at 06:45"
+  },
+  {
+    "fr": "FR-004",
+    "what": "Confirmation time stored and shown",
+    "pass": true,
+    "observed": "Taken at 06:45"
+  },
+  {
+    "fr": "FR-005",
+    "what": "Last-taken time shown on the card",
+    "pass": true,
+    "observed": "Last taken: today 06:45"
+  },
+  {
+    "fr": "FR-004",
+    "what": "Dr. Nguyen's dose log shows the stored time",
+    "pass": true,
+    "observed": "08:00\tWarfarin\tTaken at 06:45\t"
+  },
+  {
+    "fr": "FR-001",
+    "what": "One reminder at the due time, neutral wording",
+    "pass": true,
+    "observed": "Time for your Levothyroxine"
+  },
+  {
+    "fr": "FR-001",
+    "what": "Reminder does not repeat or add alerts while due (07:00–07:20)",
+    "pass": true,
+    "observed": {
+      "reminders": [
+        1,
+        1,
+        1
+      ],
+      "alerts": [
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "fr": "FR-007",
+    "what": "\"I'm not sure\" is recorded with one tap",
+    "pass": true,
+    "observed": {
+      "status": "Not sure if taken (due 07:00)",
+      "waiting": "Please wait for Dr. Nguyen's advice before taking another."
+    }
+  },
+  {
+    "fr": "FR-002",
+    "what": "Reminder removed after \"I'm not sure\"",
+    "pass": true,
+    "observed": 0
+  },
+  {
+    "fr": "FR-002",
+    "what": "Reminder removed after I took it",
+    "pass": true,
+    "observed": [
+      1,
+      0
+    ]
+  },
+  {
+    "fr": "FR-006",
+    "what": "Card text at least 24 px (18 pt)",
+    "pass": true,
+    "observed": {
+      "minTextPx": 24
+    }
+  },
+  {
+    "fr": "FR-006",
+    "what": "Buttons at least 1.5 cm (56.7 px) high",
+    "pass": true,
+    "observed": {
+      "minButtonPx": 64,
+      "cm": 1.69
+    }
+  },
+  {
+    "fr": "FR-011",
+    "what": "Metoprolol shows the default (60 min, high)",
+    "pass": true,
+    "observed": [
+      "default (60 min, high)"
+    ]
+  },
+  {
+    "fr": "FR-010",
+    "what": "Window change saved and kept (Atorvastatin 120 → 90)",
+    "pass": true,
+    "observed": {
+      "val": "90",
+      "savedMessageShown": false
+    }
+  },
+  {
+    "fr": "FR-010",
+    "what": "Risk change saved and kept (Levothyroxine low → high)",
+    "pass": true,
+    "observed": "high"
+  },
+  {
+    "fr": "FR-010",
+    "what": "Invalid window (300) rejected with a message",
+    "pass": true,
+    "observed": [
+      "Window must be a whole number of minutes from 5 to 240"
+    ]
+  },
+  {
+    "fr": "FR-014",
+    "what": "No Warfarin missed flag inside the window (08:55)",
+    "pass": true,
+    "observed": {
+      "harold": [
+        "Levothyroxine (07:00) wasn't recorded. It has been noted."
+      ],
+      "nguyen": []
+    }
+  },
+  {
+    "fr": "FR-012",
+    "what": "Missed flag when the window closes (09:00)",
+    "pass": true,
+    "observed": {
+      "harold": [
+        {
+          "text": "Warfarin (08:00) wasn't recorded. Dr. Nguyen has been told.",
+          "time": "09:00",
+          "cls": "alert alert--urgent"
+        }
+      ],
+      "nguyen": [
+        {
+          "text": "Warfarin — Missed dose — due 08:00",
+          "time": "09:00",
+          "cls": "alert alert--urgent"
+        }
+      ]
+    }
+  },
+  {
+    "fr": "FR-016",
+    "what": "High risk: urgent alert to Harold and to Dr. Nguyen",
+    "pass": true,
+    "observed": [
+      "alert alert--urgent",
+      "alert alert--urgent"
+    ]
+  },
+  {
+    "fr": "FR-018",
+    "what": "Alerts show medication, reason and time",
+    "pass": true,
+    "observed": {
+      "harold": {
+        "text": "Warfarin (08:00) wasn't recorded. Dr. Nguyen has been told.",
+        "time": "09:00",
+        "cls": "alert alert--urgent"
+      },
+      "nguyen": {
+        "text": "Warfarin — Missed dose — due 08:00",
+        "time": "09:00",
+        "cls": "alert alert--urgent"
+      }
+    }
+  },
+  {
+    "fr": "FR-021",
+    "what": "Rachel (safety contact) gets \"Please check in\" with no details",
+    "pass": true,
+    "observed": {
+      "text": "Rachel\nSafety messages\nPlease check in with Harold.\n09:00\nOK",
+      "messages": [
+        "Please check in with Harold."
+      ],
+      "hasSafetySection": true,
+      "shared": []
+    }
+  },
+  {
+    "fr": "FR-019",
+    "what": "Rachel sees nothing by default, even after a missed high-risk dose",
+    "pass": true,
+    "observed": "Rachel\n\nHarold hasn't shared anything with you."
+  },
+  {
+    "fr": "FR-017",
+    "what": "Low risk: routine notice to Harold only",
+    "pass": true,
+    "observed": {
+      "harold": [
+        {
+          "text": "Levothyroxine (07:00) wasn't recorded. It has been noted.",
+          "time": "07:30",
+          "cls": "alert alert--routine"
+        }
+      ],
+      "nguyen": 0,
+      "rachel": 0
+    }
+  },
+  {
+    "fr": "FR-024",
+    "what": "Dr. Nguyen lists the open low-risk flag (without an alert)",
+    "pass": true,
+    "observed": [
+      "Levothyroxine — Missed dose — due 07:00 — low risk"
+    ]
+  },
+  {
+    "fr": "FR-009",
+    "what": "Duplicate prompt offers three choices",
+    "pass": true,
+    "observed": [
+      "Yes, I took another",
+      "No, I tapped by mistake",
+      "I'm not sure"
+    ]
+  },
+  {
+    "fr": "FR-013",
+    "what": "Duplicate flagged immediately (alert at 08:05)",
+    "pass": true,
+    "observed": [
+      {
+        "text": "Metoprolol — Taken twice — due 08:00",
+        "time": "08:05",
+        "cls": "alert alert--urgent"
+      }
+    ]
+  },
+  {
+    "fr": "FR-009",
+    "what": "Next dose held at 20:00: no reminder, no I took it, waiting status",
+    "pass": true,
+    "observed": {
+      "text": "Metoprolol\n\nWaiting for Dr. Nguyen's advice\n\nLast taken: today 08:05\n\nPlease wait for Dr. Nguyen's advice before taking another.",
+      "reminders": 0,
+      "reminderText": null,
+      "status": "Waiting for Dr. Nguyen's advice",
+      "last": "Last taken: today 08:05",
+      "waiting": "Please wait for Dr. Nguyen's advice before taking another.",
+      "advice": [],
+      "buttons": []
+    }
+  },
+  {
+    "fr": "FR-009",
+    "what": "No missed flag for the held 20:00 dose (21:30)",
+    "pass": true,
+    "observed": {
+      "harold": [
+        "Metoprolol was recorded twice (08:00 and 08:05). Dr. Nguyen has been told."
+      ],
+      "nguyenMissed": 0
+    }
+  },
+  {
+    "fr": "FR-013",
+    "what": "Unsure flagged immediately (alert at 08:10)",
+    "pass": true,
+    "observed": [
+      {
+        "text": "Metoprolol — Patient not sure if taken — due 08:00",
+        "time": "08:10",
+        "cls": "alert alert--urgent"
+      }
+    ]
+  },
+  {
+    "fr": "FR-008",
+    "what": "After unsure: last-taken time and the waiting message",
+    "pass": true,
+    "observed": {
+      "last": "Not taken yet",
+      "waiting": "Please wait for Dr. Nguyen's advice before taking another."
+    }
+  },
+  {
+    "fr": "FR-008",
+    "what": "Next dose held (20:00): no reminder, no I took it",
+    "pass": true,
+    "observed": {
+      "text": "Metoprolol\n\nWaiting for Dr. Nguyen's advice\n\nNot taken yet\n\nPlease wait for Dr. Nguyen's advice before taking another.",
+      "reminders": 0,
+      "reminderText": null,
+      "status": "Waiting for Dr. Nguyen's advice",
+      "last": "Not taken yet",
+      "waiting": "Please wait for Dr. Nguyen's advice before taking another.",
+      "advice": [],
+      "buttons": []
+    }
+  },
+  {
+    "fr": "FR-028",
+    "what": "While held, the card gives no dosing advice, only the waiting message",
+    "pass": true,
+    "observed": "Metoprolol\n\nWaiting for Dr. Nguyen's advice\n\nNot taken yet\n\nPlease wait for Dr. Nguyen's advice before taking another."
+  },
+  {
+    "fr": "FR-025",
+    "what": "Advice from a fixed list of four options",
+    "pass": true,
+    "observed": [
+      "Take it now",
+      "Skip your next dose",
+      "Take your next dose as usual",
+      "Please call me"
+    ]
+  },
+  {
+    "fr": "FR-026",
+    "what": "\"Dr. Nguyen: <advice>\" on the card and as a notice",
+    "pass": true,
+    "observed": {
+      "card": [
+        "Dr. Nguyen: Take your next dose as usual"
+      ],
+      "notices": [
+        "Metoprolol — Dr. Nguyen: Take your next dose as usual"
+      ]
+    }
+  },
+  {
+    "fr": "FR-008",
+    "what": "Advice shown and the hold lifted",
+    "pass": true,
+    "observed": [
+      "OK",
+      "I took it",
+      "I'm not sure"
+    ]
+  },
+  {
+    "fr": "FR-026",
+    "what": "Advice stays until OK, then goes",
+    "pass": true,
+    "observed": {
+      "card": [],
+      "notices": []
+    }
+  },
+  {
+    "fr": "FR-015",
+    "what": "Late-dose check: \"This dose is late. Ask Dr. Nguyen before taking it.\"",
+    "pass": true,
+    "observed": "This dose is late. Ask Dr. Nguyen before taking it."
+  },
+  {
+    "fr": "FR-015",
+    "what": "\"Ask Dr. Nguyen\" sends Dr. Nguyen one urgent advice request",
+    "pass": true,
+    "observed": {
+      "req": [
+        {
+          "text": "Warfarin — advice requested — due 08:00 (already taken: no)",
+          "time": "09:15",
+          "cls": "alert alert--urgent"
+        }
+      ],
+      "status": "Not recorded (due 08:00)"
+    }
+  },
+  {
+    "fr": "FR-015",
+    "what": "\"I already took it\" sends Dr. Nguyen one urgent advice request",
+    "pass": true,
+    "observed": {
+      "req": [
+        {
+          "text": "Warfarin — advice requested — due 08:00 (already taken: yes)",
+          "time": "09:15",
+          "cls": "alert alert--urgent"
+        }
+      ],
+      "status": "Taken late at 09:15"
+    }
+  },
+  {
+    "fr": "FR-015",
+    "what": "\"I already took it\" records the dose as taken late",
+    "pass": true,
+    "observed": "Taken late at 09:15"
+  },
+  {
+    "fr": "FR-020",
+    "what": "Harold can designate and remove Rachel as safety contact",
+    "pass": true,
+    "observed": [
+      false,
+      true,
+      false
+    ]
+  },
+  {
+    "fr": "FR-022",
+    "what": "Sharing one medication shows only that one to Rachel",
+    "pass": true,
+    "observed": [
+      "Warfarin · due 08:00 · Not due yet (08:00)"
+    ]
+  }
+]

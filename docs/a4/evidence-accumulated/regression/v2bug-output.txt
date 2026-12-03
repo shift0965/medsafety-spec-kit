@@ -1,0 +1,102 @@
+== https://medsafety-v2.vercel.app/ {
+ "lateDialog": "This dose is late. Ask Dr. Nguyen before taking it.",
+ "after1500": {
+  "status": "Taken late at 15:00",
+  "waiting": null,
+  "reminder": false,
+  "buttons": [
+   "I took it"
+  ]
+ },
+ "at2000": {
+  "status": "Due at 20:00",
+  "waiting": null,
+  "reminder": true,
+  "buttons": [
+   "I took it",
+   "I'm not sure"
+  ]
+ },
+ "dupDialog": "You recorded this at 15:00.",
+ "afterUnsure": {
+  "status": "Due at 20:00",
+  "waiting": "Please wait for Dr. Nguyen's advice before taking another.",
+  "reminder": true,
+  "buttons": [
+   "I took it",
+   "I'm not sure"
+  ]
+ },
+ "nguyenLog": [
+  "08:00\tMetoprolol\tNot sure if taken (due 08:00)\tNot recorded within the window (due 08:00) — taken late at 15:00; Marked \"not sure\" at 20:00",
+  "20:00\tMetoprolol\tDue at 20:00\t"
+ ],
+ "flags": [
+  "Levothyroxine — Missed dose — due 07:00 — low risk",
+  "Metoprolol — Missed dose — due 08:00 — high risk",
+  "Metoprolol — Not sure if taken — due 08:00 — high risk"
+ ],
+ "at2130": {
+  "status": "Not recorded (due 20:00)",
+  "waiting": "Please wait for Dr. Nguyen's advice before taking another.",
+  "reminder": false,
+  "buttons": []
+ },
+ "haroldAlerts": [
+  "Metoprolol (20:00) wasn't recorded. Dr. Nguyen has been told.",
+  "You weren't sure about Metoprolol (08:00). Dr. Nguyen has been told.",
+  "Metoprolol (08:00) wasn't recorded. Dr. Nguyen has been told.",
+  "Levothyroxine (07:00) wasn't recorded. It has been noted."
+ ]
+}
+== http://localhost:5199/ {
+ "lateDialog": "This dose is late. Ask Dr. Nguyen before taking it.",
+ "after1500": {
+  "status": "Taken late at 15:00",
+  "waiting": null,
+  "reminder": false,
+  "buttons": [
+   "I took it"
+  ]
+ },
+ "at2000": {
+  "status": "Due at 20:00",
+  "waiting": null,
+  "reminder": true,
+  "buttons": [
+   "I took it",
+   "I'm not sure"
+  ]
+ },
+ "dupDialog": "You recorded this at 15:00.",
+ "afterUnsure": {
+  "status": "Due at 20:00",
+  "waiting": "Please wait for Dr. Nguyen's advice before taking another.",
+  "reminder": true,
+  "buttons": [
+   "I took it",
+   "I'm not sure"
+  ]
+ },
+ "nguyenLog": [
+  "08:00\tMetoprolol\tNot sure if taken (due 08:00)\tNot recorded within the window (due 08:00) — taken late at 15:00; Marked \"not sure\" at 20:00",
+  "20:00\tMetoprolol\tDue at 20:00\t"
+ ],
+ "flags": [
+  "Levothyroxine — Missed dose — due 07:00 — low risk",
+  "Metoprolol — Missed dose — due 08:00 — high risk",
+  "Metoprolol — Not sure if taken — due 08:00 — high risk"
+ ],
+ "at2130": {
+  "status": "Not recorded (due 20:00)",
+  "waiting": "Please wait for Dr. Nguyen's advice before taking another.",
+  "reminder": false,
+  "buttons": []
+ },
+ "haroldAlerts": [
+  "Metoprolol (20:00) wasn't recorded. Dr. Nguyen has been told.",
+  "You weren't sure about Metoprolol (08:00). Dr. Nguyen has been told.",
+  "Metoprolol (08:00) wasn't recorded. Dr. Nguyen has been told.",
+  "Levothyroxine (07:00) wasn't recorded. It has been noted."
+ ]
+}

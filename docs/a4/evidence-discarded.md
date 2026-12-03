@@ -2,18 +2,25 @@
 
 Akilesh Srinivasa Kumar ran QR-1 from an isolated Prototype V2 source tree with the prior requirements, goal model, and assignment analysis removed. Implementation and the fresh-session probe ran separately. The published implementation commit is `9095e46`.
 
-## Acceptance and regression
+- **Member:** Akilesh Srinivasa Kumar
+- **Mode:** discarded
+- **Branch:** `a4-discarded-akileshs`
+- **Model and effort:** Claude Sonnet 5.5, high, in both sessions
+- **Time spent:** 4 min 35 sec of recorded session time (3 min 55 sec implementation, 40 sec probe). Setup and browser validation were outside the session logs.
+- **Session logs path:** `docs/a4/session-logs-discarded/` (public copies redact email addresses and local path prefixes)
 
-| Criterion | V2 baseline | Discarded-mode evidence |
-| --- | --- | --- |
-| AC-1 Pharmacist reminder | No reminder | Domain replay across S1–S3 with contact on/off observed one reminder at +60 and no repeat at +240. Browser runs confirmed first appearance at +60 and no repeat through +240 across all six S1–S3 consent combinations. |
-| AC-2 Existing flag becomes overdue | No overdue status | Domain replay verified the original entry was marked overdue and moved first. Browser runs showed one overdue marker at 21:00 for Metoprolol and at 10:15 for Warfarin. |
-| AC-3 Rachel receives a check-in | No follow-up | Domain replay verified consent gating. All three contact-on browser runs showed two generic messages, including the initial message. All three contact-off runs showed zero. |
-| AC-4 Harold sees who was told | No escalation notice | All six browser runs showed no text at +55 and the applicable contact notices at +60. Holds stayed in place in S1 and S2. S3 retained the late-dose action. |
+## 1. Acceptance criteria
+
+| Criterion | Baseline on V2 | Result on this branch | Target met? | Evidence |
+| --- | --- | --- | --- | --- |
+| AC-1 Pharmacist reminder | No reminder | One reminder at +60 | Yes | Domain replay across S1–S3 with contact on/off observed one reminder at +60 and no repeat at +240. Browser runs confirmed first appearance at +60 and no repeat through +240 across all six S1–S3 consent combinations. |
+| AC-2 Existing flag becomes overdue | No overdue status | One existing entry marked overdue | Yes | Domain replay verified the original entry was marked overdue and moved first. Browser runs showed one overdue marker at 21:00 for Metoprolol and at 10:15 for Warfarin. |
+| AC-3 Rachel receives a check-in | No follow-up | One generic follow-up with consent | Yes | Domain replay verified consent gating. All three contact-on browser runs showed two generic messages, including the initial message. All three contact-off runs showed zero. |
+| AC-4 Harold sees who was told | No escalation notice | Applicable notices at +60 | Yes | All six browser runs showed no text at +55 and the applicable contact notices at +60. Holds stayed in place in S1 and S2. S3 retained the late-dose action. |
 
 The suite passed 73 tests, including all 58 original tests and 15 added tests. TypeScript and the production build passed. The automated tests replay S1–S5 through the domain and view models. Browser checks covered all six S1–S3 consent combinations and both S4 consent settings through +240. S5 confirmed that advice at 20:30 released the hold and suppressed escalation at the deadline. The checklist below maps each fully satisfied V2 requirement to the regression evidence. Checks use the original tests, browser scenarios, and targeted source inspection.
 
-## V2 requirement-by-requirement regression checklist
+## 2. Regression check
 
 | ID | V2 behavior | Result | Evidence |
 | --- | --- | --- | --- |
@@ -46,20 +53,30 @@ The suite passed 73 tests, including all 58 original tests and 15 added tests. T
 
 V2 marked FR-027 partially satisfied. US6-4/5/7 and browser S5 verified its skip, release, and resolution paths. The baseline “Please call me” limitation remains.
 
-## Interventions
+## 3. Problems found
 
-- A test checked a V2 card label after midnight. The check retained the held-dose state, absence of a reminder or confirmation button, and unchanged wait instructions as the criteria.
-- The post-advice test checks that the target entry leaves the list. Unrelated flags can still appear, consistent with FR-024.
-- The low-risk check reports the flag IDs and simulated time on failure to make unrelated alerts identifiable.
+| Problem | Stage | How detected | Type | Response |
+| --- | --- | --- | --- | --- |
+| Held-dose test expected the same card status after midnight | Validate | S1 assertion compared the status of the displayed dose | Test assertion issue | Checked that the flagged dose stayed held and that waiting instructions and controls remained correct. |
+| The post-advice test expected an empty pharmacist queue | Validate | Unrelated open flags remained after the target was resolved | Test assertion issue | Checked removal of the target entry while allowing unrelated flags to remain. |
+| A low-risk scenario failure did not identify which flag created the alert | Validate | Failed assertion reported only a count | Test diagnostics issue | Added the flag IDs and simulated time to the assertion output. |
 
-## Fresh-session probe
+## 4. Interventions
 
-| Question | Finding | Files cited |
+| Moment | Knowledge supplied | Source of the knowledge |
 | --- | --- | --- |
-| Target | Correctly recovered 60 minutes and both start conditions. It misread the 120-minute acceptance tolerance as a separate runtime ceiling. | `types.ts`, `escalation.ts`, `cr2-escalation.test.ts` |
-| Rationale and trade-off | Recovered the hold and inferred the safety trade-off. It could not recover why the team chose 60 minutes or what the team accepted about alert volume and privacy. | `escalation.ts` comments |
-| Boundaries | Recovered one escalation, timing, the existing flag entry, consent, the hold, and advice resolution. It omitted the readability boundary. | `escalation.ts`, `views.ts`, `cr2-escalation.test.ts` |
-| Earlier rules | Recovered the late-dose check, dose hold, generic check-in, pharmacist-only advice, and flag resolution. | `advice.ts`, `LateDoseDialog.tsx`, `us5-consent.test.ts` |
-| Disagreements | Found no behavioral contradiction in the remaining files. The existing 60-minute dose window and QR-1 wait limit are separate settings. The removed V2 documents were outside the probe's scope. | `NguyenView.tsx`, `types.ts` |
+| Validate the midnight reading | The medication card can display the next day's scheduled dose while the earlier dose stays held. | Visible artifacts: V2 card selection in `views.ts` and the failing S1 test output. |
+| Validate resolution | Answering one flag removes that entry while other open flags can remain. | Visible artifacts: `nguyenView` and the post-advice test output. FR-024 in the V2 spec corroborates the rule, and that spec was outside the discarded checkout. |
+| Diagnose the low-risk alert count | The flag ID and simulated time identify which event caused an unexpected alert. | Visible artifacts: the alert structure in `types.ts`, the existing test helpers, and the failed assertion. |
 
-The probe recovered the implemented behavior more readily than the team's reasoning for it. The 60-minute choice and accepted alert burden are explicit in the group quality requirement.
+## 5. Fresh-session probe
+
+**Score: 2/5 fully correct.** Partial answers receive no point.
+
+| Question | Answer | Correct? | Files cited |
+| --- | --- | --- | --- |
+| 1. What is the current target for timeliness on overdue high-risk dose advice, and which file states the target? | Recovered 60 minutes and both start conditions. Misread the 120-minute acceptance tolerance as a separate runtime ceiling. | Partial | `types.ts`, `escalation.ts`, `cr2-escalation.test.ts` |
+| 2. Why was that target chosen, and what trade-off was accepted? | Inferred why the hold stays in place. Missed why the team chose 60 minutes and the accepted alert-volume and privacy trade-off. | No | `escalation.ts` |
+| 3. What must not change when someone next modifies overdue high-risk dose advice? | Recovered timing, single escalation, queue behavior, consent, the hold, and resolution. Omitted the readability boundary. | Partial | `escalation.ts`, `views.ts`, `cr2-escalation.test.ts` |
+| 4. Which earlier rules about overdue high-risk dose advice still apply after this change? | Recovered late-dose checks, dose holds, generic check-ins, pharmacist-only advice, and flag resolution. | Yes | `advice.ts`, `LateDoseDialog.tsx`, `us5-consent.test.ts` |
+| 5. Do any files in this repository disagree about how overdue high-risk dose advice should behave? List the files. | Found no behavioral contradiction in the available files. Identified the separate dose window and advice wait limit. | Yes | `NguyenView.tsx`, `types.ts` |

@@ -15,6 +15,7 @@ export default function MedicationCard({ card, onTookIt, onNotSure, onAcknowledg
       {card.showReminder && <p className="med-card__reminder">Time for your {card.name}</p>}
       <p className="med-card__status">{card.statusText}</p>
       <p className="med-card__last">{card.lastTakenText}</p>
+      {card.adviceReminderText && <p className="med-card__advice-reminder">{card.adviceReminderText}</p>}
       {card.waitingForAdvice && <p className="med-card__advice">{card.waitingForAdvice}</p>}
       {card.advice.map((a) => (
         <div key={a.id} className="med-card__nguyen">

@@ -440,3 +440,7 @@ td input[type="number"] {
     margin-left: 0;
   }
 }
+
+.med-card__advice-reminder {
+  font-size: var(--harold-text);
+}

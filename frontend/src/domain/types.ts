@@ -95,7 +95,8 @@ export interface Alert {
   urgency: "urgent" | "routine";
   contentLevel: "full" | "checkInOnly";
   /** V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015. */
-  kind: "flag" | "adviceRequest";
+  kind: "flag" | "adviceRequest" | "adviceReminder";
+  waitStartedAt?: Instant;
   createdAt: Instant;
   read: boolean;
 }

@@ -4,6 +4,7 @@ import { ADVICE_TEXT, EARLY_CONFIRM_MINUTES } from "./types";
 import { addMinutes, describeRelative, formatHHMM, isSameDay } from "./time";
 import { effectiveRisk, effectiveWindow, findMedication, usesDefaults } from "./medications";
 import { findDose, latestConfirmation } from "./doses";
+import { adviceReminder } from "./escalation";
 import { heldDose } from "./advice";
 
 // FR-005
@@ -151,6 +152,7 @@ export interface HaroldCard {
   waitingForAdvice: string | null;
   /** V2: the medication's next dose is held (FR-008, FR-009). */
   onHold: boolean;
+  adviceReminderText: string | null;
   /** V2: unacknowledged "Dr. Nguyen: …" advice for this medication (FR-026). */
   advice: AdviceNotice[];
   flags: string[];
@@ -176,7 +178,15 @@ function haroldCards(state: AppState): HaroldCard[] {
     const lastTakenText = last ? `Last taken: ${describeRelative(last, state.clock)}` : "Not taken yet";
     const held = heldIds(state);
     const missedFlag = target && state.flags.find((f) => f.doseId === target.id && f.reason === "missed");
+    const overdueFlags = flagsOfMedication(state, med.id)
+      .filter((flag) => flag.status === "open" && adviceReminder(state, flag.id));
+    const rachelAsked = state.consent.rachelIsSafetyContact && overdueFlags.some((flag) =>
+      state.alerts.some((alert) => alert.flagId === flag.id &&
+        alert.kind === "adviceReminder" && alert.recipient === "rachel"));
     return {
+      adviceReminderText: overdueFlags.length
+        ? "Dr. Nguyen has been reminded." + (rachelAsked ? " Rachel has been asked to check in." : "")
+        : null,
       medicationId: med.id,
       name: med.name,
       riskLevel: risk,
@@ -221,6 +231,9 @@ const reasonLabel: Record<FlagReason, string> = {
 function alertText(alert: Alert, flag: Flag, dose: Dose, medName: string): string {
   const due = formatHHMM(dose.dueAt);
   const times = dose.confirmations.map(formatHHMM).join(" and ");
+  if (alert.kind === "adviceReminder" && alert.waitStartedAt) {
+    return `${medName} — Harold has been waiting since ${formatHHMM(alert.waitStartedAt)}.`;
+  }
   if (alert.kind === "adviceRequest") {
     // FR-015 (V2)
     return `${medName} — advice requested — due ${due} (already taken: ${flag.takenBeforeRequest ? "yes" : "no"})`;
@@ -278,6 +291,7 @@ export interface NguyenOpenFlag {
   record: string;
   /** "Harold asked for advice (already taken: yes/no)" when requested (FR-015). */
   request: string | null;
+  overdueSince: string | null;
 }
 
 export interface NguyenDoseRow {
@@ -314,7 +328,9 @@ export function nguyenView(state: AppState) {
     .filter((f) => f.status === "open")
     .map((f) => {
       const d = findDose(state, f.doseId);
+      const reminder = adviceReminder(state, f.id);
       return {
+        overdueSince: reminder ? formatHHMM(reminder.createdAt) : null,
         flagId: f.id,
         medicationName: findMedication(state, d.medicationId).name,
         reason: f.reason,
@@ -326,6 +342,7 @@ export function nguyenView(state: AppState) {
             ? null
             : `Harold asked for advice (already taken: ${f.takenBeforeRequest ? "yes" : "no"})`,
       };
-    });
+    })
+    .sort((a, b) => Number(b.overdueSince !== null) - Number(a.overdueSince !== null));
   return { medications, doseLog, openFlags, alerts: alertViews(state, "nguyen") };
 }

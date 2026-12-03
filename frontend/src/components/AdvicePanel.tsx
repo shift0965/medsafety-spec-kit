@@ -20,6 +20,7 @@ export default function AdvicePanel({ flags, onAdvise }: Props) {
             <strong>{f.medicationName}</strong> — {reasonLabel[f.reason]} — due {f.dueTime} — {f.riskLevel} risk
           </p>
           <p className="muted">Record: {f.record}</p>
+          {f.overdueSince && <p><strong>Overdue since {f.overdueSince}</strong></p>}
           {f.request && <p className="advice-panel__request">{f.request}</p>}
           <div className="advice-panel__buttons">
             {OPTIONS.map((o) => (

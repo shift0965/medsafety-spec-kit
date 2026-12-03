@@ -1,0 +1,10 @@
+S1 contact=on  first=+60 reminders@240=1 rachelNew=1 told=["Dr. Nguyen has been reminded.","Rachel has been asked to check in."] waiting="Please wait for Dr. Nguyen's advice before taking another." | Metoprolol — Taken twice — still waiting for your advice: Harold has been waiting since 20:00
+S1 contact=off first=+60 reminders@240=1 rachelNew=0 told=["Dr. Nguyen has been reminded."] waiting="Please wait for Dr. Nguyen's advice before taking another." | Metoprolol — Taken twice — still waiting for your advice: Harold has been waiting since 20:00
+S2 contact=on  first=+60 reminders@240=1 rachelNew=1 told=["Dr. Nguyen has been reminded.","Rachel has been asked to check in."] waiting="Please wait for Dr. Nguyen's advice before taking another." | Metoprolol — Patient not sure if taken — still waiting for your advice: Harold has been waiting since 20:00
+S2 contact=off first=+60 reminders@240=1 rachelNew=0 told=["Dr. Nguyen has been reminded."] waiting="Please wait for Dr. Nguyen's advice before taking another." | Metoprolol — Patient not sure if taken — still waiting for your advice: Harold has been waiting since 20:00
+S3 contact=on  first=+60 reminders@240=1 rachelNew=1 told=["Dr. Nguyen has been reminded.","Rachel has been asked to check in."] waiting="Please wait for Dr. Nguyen's advice before taking it." | Warfarin — Missed dose — still waiting for your advice: Harold has been waiting since 09:15
+S3 contact=off first=+60 reminders@240=1 rachelNew=0 told=["Dr. Nguyen has been reminded."] waiting="Please wait for Dr. Nguyen's advice before taking it." | Warfarin — Missed dose — still waiting for your advice: Harold has been waiting since 09:15
+S4 contact=true nguyenNew=0 rachelNew=0 escalation=false
+S4 contact=false nguyenNew=0 rachelNew=0 escalation=false
+S5 escalation=false rachelNew=0 told=[] missedMetoprolol=false
+NO FAILS

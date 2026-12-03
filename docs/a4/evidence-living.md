@@ -91,7 +91,7 @@ No regressions found.
 | 8. `docs/learning-log.md` still says "we still don't know what should happen if Dr. Nguyen never answers" | Validate | Fresh-session probe, Q5 | Maintenance issue (stale statement) | Agents may not edit the learning log (constitution). The team updates it in Step 6 |
 | 9. `README.md` describes only V1 and V2 | Validate | Fresh-session probe, Q5 | Maintenance issue (missing) | Team updates the README in Step 6 |
 | 10. `spec.md` header still says "Status: V2 revision", the scope section is "Out of Scope (V2)", and SC-009 calls 120 min "the minimum acceptable" while the Assumptions say "the most that is acceptable" | Validate | Fresh-session probe, Q5 | Maintenance issue (stale statement, inconsistent wording) | Left as found for the comparison. The SC-009 wording comes from our QR's "Minimum acceptable" label |
-| 11. The app header still says "Medication Safety Prototype · V2" | Validate | Our browser screenshots | Implementation defect (cosmetic; no requirement covers it) | Fix on the selected branch before deploying V3 |
+| 11. The app header still says "Medication Safety Prototype · V2" | Validate | Our browser screenshots | Implementation defect (cosmetic; no requirement covers it) | Fixed on `a4-living-jackie` after the group selected it as V3; the V3 header now says "V3" |
 
 ## 4. Interventions
 

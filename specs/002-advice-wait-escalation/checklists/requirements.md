@@ -38,9 +38,9 @@
   command, to keep the spec technology-agnostic. The command lives in the A4 acceptance criteria.
 - Mapping: QR-1 → FR-029 to FR-038. AC-1 → SC-001, AC-2 → SC-002, AC-3 → SC-003, AC-4 → SC-004.
   B1 → SC-005, B2/B3 → SC-006, B4/B5 → SC-007, B6/B7 → SC-008.
-- Follow-ups outside this spec (Constitution I and III): add G-45 to `docs/goal-model.md` and
-  `docs/traceability.md`, and mark the V2 open question "if Dr. Nguyen doesn't answer" as answered
-  by A4-CR-2 in the 001 spec and the goal model §6.
+- Handled by the team outside this change (not tasks of this feature): add G-45 to
+  `docs/goal-model.md` and `docs/traceability.md`, and mark the V2 open question "if Dr. Nguyen
+  doesn't answer" as answered by A4-CR-2 in the 001 spec and the goal model §6.
 - Team assumptions to validate are listed in the spec: a repeated "Ask Dr. Nguyen" does not
   restart the wait; "I already took it" does not end it; the safety-contact setting is read at the
   moment of escalation.

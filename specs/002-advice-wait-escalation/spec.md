@@ -226,6 +226,12 @@ change unsafe even if Stories 1 to 3 pass.
 - **Harold chooses "I already took it" after asking** (S3): the dose is recorded "taken late" as in
   V2. The flag still awaits advice, so the wait continues and can still escalate, because only
   Dr. Nguyen's advice ends a wait.
+- **Duplicate or unsure flag raised after the held dose's due time** (e.g. the next dose is already
+  due when Harold chooses "Yes, I took another"): the wait starts when the flag is raised, i.e. at
+  the later of the due time and the flag time. Escalation never comes before Harold has waited
+  60 minutes (B4). Added during planning (research R16).
+- **Held dose already confirmed before the flag** (confirmed early): Harold is not waiting for that
+  dose, so there is no wait for it.
 - **Missed high-risk dose that Harold does not ask about**: there is no wait. V2's missed-dose
   alerts are the only messages (Harold is not waiting for advice until he asks).
 - **Harold changes the safety-contact setting during a wait**: Rachel's message and Harold's
@@ -386,8 +392,9 @@ stated first, then the minimum acceptable.
 - **A repeated "Ask Dr. Nguyen"** does not restart the wait. **"I already took it"** after asking
   does not end the wait. Only advice ends a wait (FR-029). Team assumptions, to validate with
   Dr. Nguyen and Rachel.
-- **G-45** ("minimize the time Harold waits for advice", softgoal, from A4-CR-2) is new and is not
-  yet in `docs/goal-model.md`. It must be added there and to `docs/traceability.md`.
+- **G-45** ("minimize the time Harold waits for advice", softgoal, from A4-CR-2) is new and is
+  defined in this spec. The team adds it to `docs/goal-model.md` and `docs/traceability.md`
+  outside this change.
 - **Open question**: if Dr. Nguyen still does not answer after the escalation (e.g. by + 240 min),
   should anything else happen? This spec deliberately stops at one escalation (B4). To ask
   Dr. Nguyen and Rachel.

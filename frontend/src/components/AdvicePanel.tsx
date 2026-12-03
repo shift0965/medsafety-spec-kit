@@ -1,4 +1,5 @@
 // V2: Dr. Nguyen's "Flags awaiting advice" (FR-024, FR-025). Advice comes only from the fixed list.
+// A4: an escalated entry is marked "Overdue since HH:MM" and listed first (FR-032).
 import type { NguyenOpenFlag } from "../domain/views";
 import { ADVICE_TEXT, type AdviceOption } from "../domain/types";
 
@@ -15,7 +16,8 @@ export default function AdvicePanel({ flags, onAdvise }: Props) {
   return (
     <ul className="advice-panel">
       {flags.map((f) => (
-        <li key={f.flagId} className="advice-panel__item">
+        <li key={f.flagId} className={`advice-panel__item${f.overdueSince ? " advice-panel__item--overdue" : ""}`}>
+          {f.overdueSince && <p className="advice-panel__overdue">Overdue since {f.overdueSince}</p>}
           <p>
             <strong>{f.medicationName}</strong> — {reasonLabel[f.reason]} — due {f.dueTime} — {f.riskLevel} risk
           </p>

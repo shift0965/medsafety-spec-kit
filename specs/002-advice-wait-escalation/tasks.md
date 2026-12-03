@@ -53,7 +53,7 @@ the code they cover and should fail until that code exists.
 
 **Purpose**: Record the V2 baseline before any change (B7).
 
-- [ ] T001 In `frontend/`, run `npm test` and `npm run build` on the unchanged branch and record the
+- [X] T001 In `frontend/`, run `npm test` and `npm run build` on the unchanged branch and record the
   number of passing tests and that the build succeeds. These are the regression baseline for T036.
   Change no files
 
@@ -67,7 +67,7 @@ built here. The stories then add the views and their tests.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T002 Extend `frontend/src/domain/types.ts` (data-model.md "Constants" and "Changed entities"):
+- [X] T002 Extend `frontend/src/domain/types.ts` (data-model.md "Constants" and "Changed entities"):
   - Export `WAIT_LIMIT_MINUTES = 60`, with the comment "Wait limit after the wait start (FR-030;
     target). One value for every high-risk medication, not per medication".
   - Export `interface Escalation { waitStartedAt: Instant; overdueSince: Instant; rachelAsked: boolean }`
@@ -83,12 +83,12 @@ built here. The stories then add the views and their tests.
   - Extend `Alert.kind` to `"flag" | "adviceRequest" | "waitReminder" | "waitCheckIn"`, with the
     comment "A4: `waitReminder` = urgent reminder to Dr. Nguyen (FR-031); `waitCheckIn` = Rachel's
     check-in on escalation (FR-033)".
-- [ ] T003 In `frontend/src/domain/flags.ts`, make `raiseFlag` create new flags with
+- [X] T003 In `frontend/src/domain/flags.ts`, make `raiseFlag` create new flags with
   `escalation: null` (FR-030). Depends on T002
-- [ ] T004 [P] In `frontend/src/state/store.tsx`, change `STORAGE_KEY` from `"medsafety-v2"` to
+- [X] T004 [P] In `frontend/src/state/store.tsx`, change `STORAGE_KEY` from `"medsafety-v2"` to
   `"medsafety-a4"`. Update the comment to "A4 adds Flag.escalation, so a browser that ran V2 starts
   from the seed (research R21)"
-- [ ] T005 Create `frontend/tests/domain/a4-wait-escalation.test.ts` with scenario builders and the
+- [X] T005 Create `frontend/tests/domain/a4-wait-escalation.test.ts` with scenario builders and the
   foundational tests (write first; they fail until T006–T008).
   - **Builders**: each takes `contact: boolean` and calls `setSafetyContact(start(), true)` first
     when `contact` is true. Each returns the state right after the scenario steps:
@@ -134,7 +134,7 @@ built here. The stories then add the views and their tests.
     - `nextEvent` on S1 at 20:30 returns `at("21:00")`.
     - `resetDemo` leaves no flag with `escalation`.
     - Call `expectInvariants(s)` at every reading.
-- [ ] T006 Create `frontend/src/domain/waits.ts` with `waitStart(state, flag): Instant | null` and
+- [X] T006 Create `frontend/src/domain/waits.ts` with `waitStart(state, flag): Instant | null` and
   `waitLimit(state, flag): Instant | null` (FR-029, FR-038; research R15, R16).
   - `waitStart` returns `null` unless `flag.status === "open"` and `flag.riskLevel === "high"`.
   - For `duplicate`/`unsure`: let `h = heldDose(state, flag)` (from `advice.ts`). Return `null` if
@@ -145,7 +145,7 @@ built here. The stories then add the views and their tests.
   - The function doesn't compare with the clock.
   - `waitLimit` = `addMinutes(start, WAIT_LIMIT_MINUTES)`, or `null`.
   - Depends on T002, T003.
-- [ ] T007 In `frontend/src/domain/waits.ts`, add `escalateWaits(state): AppState` (FR-030–FR-033,
+- [X] T007 In `frontend/src/domain/waits.ts`, add `escalateWaits(state): AppState` (FR-030–FR-033,
   FR-035, FR-037, FR-038; research R17, R18).
   - Escalate every flag with `escalation === null`, `status === "open"`, `riskLevel === "high"`,
     a `waitStart` ≤ `state.clock` and a `waitLimit` ≤ `state.clock`. For each such flag, in the
@@ -161,13 +161,13 @@ built here. The stories then add the views and their tests.
   - Never change `doses`, `advice`, `consent` or any other flag field. Never address an alert to
     Harold.
   - Depends on T006.
-- [ ] T008 In `frontend/src/domain/clock.ts`:
+- [X] T008 In `frontend/src/domain/clock.ts`:
   - Call `escalateWaits` as the **last** step of `tick`, after the held/due loop and the missed-flag
     loop (FR-030, FR-037; R17).
   - Extend `nextEvent` to also push `waitLimit(state, f)` for every flag with `status === "open"`,
     `riskLevel === "high"`, `escalation === null` and a limit after `state.clock` (R21).
   - Depends on T007. Afterwards, T005's foundation tests should pass.
-- [ ] T009 [P] In `frontend/tests/domain/helpers.ts`, append invariants 14–18 from
+- [X] T009 [P] In `frontend/tests/domain/helpers.ts`, append invariants 14–18 from
   contracts/domain-api.md to `expectInvariants`, without editing invariants 1–13. Update the doc
   comment to "Invariants 1–5 and 9–18":
   - **14**: a flag with `escalation` has `riskLevel === "high"`, `overdueSince ===
@@ -182,7 +182,7 @@ built here. The stories then add the views and their tests.
   - **18**: every open high-risk flag whose `waitLimit` (from `waits.ts`) is ≤ `state.clock` has an
     `escalation`.
   - Can run in parallel with T006–T008 (different file), but it only passes after T008.
-- [ ] T010 In `frontend/`, run `npm test`. All V2 suites and T005's foundation tests must pass. The
+- [X] T010 In `frontend/`, run `npm test`. All V2 suites and T005's foundation tests must pass. The
   three `us6-advice` tests that pass a wait limit (US6-3, R11, full day) must pass unchanged. If
   any existing assertion fails, fix the code, not the assertion. Only if the spec makes the old
   assertion wrong, edit it and note why for the evidence file (B7)
@@ -204,7 +204,7 @@ entry per medication. After advice, the entry is gone with no marker (spec US1; 
 
 ### Tests for User Story 1
 
-- [ ] T011 [US1] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
+- [X] T011 [US1] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
   `describe("US1: Dr. Nguyen learns Harold is still waiting")` covering spec US1 scenarios 1–6 for
   `s1`, `s2`, `s3` × `contact` true/false. At every reading from `readings(start)`:
   - `alertViews(s, "nguyen")` has 0 items whose `text` starts with `Reminder:` before + 60 and
@@ -223,11 +223,11 @@ entry per medication. After advice, the entry is gone with no marker (spec US1; 
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] In `frontend/src/domain/views.ts` `alertText`, add a branch before the
+- [X] T012 [US1] In `frontend/src/domain/views.ts` `alertText`, add a branch before the
   `adviceRequest` branch: when `alert.kind === "waitReminder"`, return
   `` `Reminder: Harold is still waiting for your advice on ${medName} — waiting since ${formatHHMM(flag.escalation!.waitStartedAt)}` ``
   (FR-031). Make sure the existing `recipient === "nguyen"` branch is never reached for this kind
-- [ ] T013 [US1] In `frontend/src/domain/views.ts`:
+- [X] T013 [US1] In `frontend/src/domain/views.ts`:
   - Add `overdueSince: string | null` to `NguyenOpenFlag`, with the doc comment `"HH:MM" of
     escalation.overdueSince while escalated (FR-032)`. Fill it with
     `f.escalation ? formatHHMM(f.escalation.overdueSince) : null`.
@@ -235,11 +235,11 @@ entry per medication. After advice, the entry is gone with no marker (spec US1; 
     entries in their V2 order. Use a stable sort on the computed array; add or drop no entries
     (FR-032, FR-024).
   - Depends on T012 (same file).
-- [ ] T014 [US1] In `frontend/src/components/AdvicePanel.tsx`, render
+- [X] T014 [US1] In `frontend/src/components/AdvicePanel.tsx`, render
   `<p className="advice-panel__overdue">Overdue since {f.overdueSince}</p>` as the first line inside
   an entry when `f.overdueSince` is set. Add the modifier class `advice-panel__item--overdue` to that
   `<li>`. Keep the four advice buttons and all V2 text unchanged (FR-032)
-- [ ] T015 [P] [US1] In `frontend/src/styles/app.css`, add `.advice-panel__overdue` (bold,
+- [X] T015 [P] [US1] In `frontend/src/styles/app.css`, add `.advice-panel__overdue` (bold,
   `color: var(--urgent-line)`, like `.advice-panel__request`) and `.advice-panel__item--overdue`
   (left border or outline in `var(--urgent-line)`) so the overdue entry stands out (FR-032)
 - [ ] T016 [US1] Run `npm test` (T011 must pass), then follow quickstart.md S1, S2 and S3 in
@@ -261,7 +261,7 @@ checks at every reading. Then run the full test suite (spec US4; quickstart S4, 
 
 ### Tests for User Story 4
 
-- [ ] T017 [US4] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
+- [X] T017 [US4] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
   `describe("US4: nothing escalates when it shouldn't")`:
   - **US4-1 (B2)**: `s4(true)` and `s4(false)` ticked through the readings from
     `2026-11-15T07:55` to `2026-11-15T11:00`, confirming the next day's Warfarin and Metoprolol
@@ -286,7 +286,7 @@ checks at every reading. Then run the full test suite (spec US4; quickstart S4, 
     taking it."`.
   - **US4-4 (B4)**: for each of `s1`, `s2`, `s3`, a single `tick` from the setup state to start
     + 240 gives exactly one `waitReminder`, with `createdAt` = start + 60.
-- [ ] T018 [US4] Run `npm test`. If a US4 test fails, fix it in `frontend/src/domain/waits.ts` or
+- [X] T018 [US4] Run `npm test`. If a US4 test fails, fix it in `frontend/src/domain/waits.ts` or
   `frontend/src/domain/clock.ts` only. Escalation must not touch dose state or `views.ts` card
   fields other than `escalationLines` (FR-035)
 
@@ -306,7 +306,7 @@ AC-4).
 
 ### Tests for User Story 2
 
-- [ ] T019 [US2] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
+- [X] T019 [US2] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
   `describe("US2: Harold's card says who has been told")` (spec US2 scenarios 1–5):
   - For `s1`/`s2` (Metoprolol card) and `s3` (Warfarin card): `escalationLines` is `[]` at + 55.
     From + 60 it is `["Dr. Nguyen has been reminded.", "Rachel has been asked to check in."]` with
@@ -322,7 +322,7 @@ AC-4).
 
 ### Implementation for User Story 2
 
-- [ ] T020 [US2] In `frontend/src/domain/views.ts`, add `escalationLines: string[]` to `HaroldCard`,
+- [X] T020 [US2] In `frontend/src/domain/views.ts`, add `escalationLines: string[]` to `HaroldCard`,
   with the doc comment "A4: who was told about an overdue wait (FR-034). Never an instruction".
   Compute it in `haroldCards`:
   - For each flag of the medication (use `flagsOfMedication`) with `status === "open"` and
@@ -330,14 +330,14 @@ AC-4).
     `"Rachel has been asked to check in."` when `escalation.rachelAsked`.
   - De-duplicate, keeping order (Dr. Nguyen line first).
   - Don't change how any other card field is computed (FR-035).
-- [ ] T021 [US2] In `frontend/src/components/MedicationCard.tsx`, render each `card.escalationLines`
+- [X] T021 [US2] In `frontend/src/components/MedicationCard.tsx`, render each `card.escalationLines`
   item as `<p className="med-card__escalation">…</p>` directly after the `waitingForAdvice`
   paragraph. Add no buttons. Update the header comment to include FR-034. Depends on T020
-- [ ] T022 [P] [US2] In `frontend/src/styles/app.css`, add `.med-card__escalation` with no
+- [X] T022 [P] [US2] In `frontend/src/styles/app.css`, add `.med-card__escalation` with no
   `font-size` override (inherits `--harold-text`, 24 px ≈ 18 pt, inside `.harold`; B6, FR-006),
   `margin: 4px 0` and a calm, non-alarming style (e.g. `color: var(--muted)` only if its contrast
   stays readable; otherwise the default text color)
-- [ ] T023 [US2] Remove the `it.todo` from T017's US4-1 and assert that `escalationLines` is empty
+- [X] T023 [US2] Remove the `it.todo` from T017's US4-1 and assert that `escalationLines` is empty
   for Levothyroxine in S4, in `frontend/tests/domain/a4-wait-escalation.test.ts`. Then run
   `npm test`
 - [ ] T024 [US2] In `npm run dev`, follow quickstart.md S1 and S3 (contact on and off) to the
@@ -358,7 +358,7 @@ reading each for medication details (spec US3; AC-3).
 
 ### Tests for User Story 3
 
-- [ ] T025 [US3] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
+- [X] T025 [US3] In `frontend/tests/domain/a4-wait-escalation.test.ts`, add
   `describe("US3: Rachel is asked to check in again")` (spec US3 scenarios 1–4):
   - **Contact on**: `rachelView(s).messages.length` is 1 at + 55 (V2 message) and 2 from + 60 to
     + 240. The new message's `createdAt` equals the overdue time.
@@ -374,7 +374,7 @@ reading each for medication details (spec US3; AC-3).
 
 ### Implementation for User Story 3
 
-- [ ] T026 [US3] Confirm that no production change is needed. `rachelView` in
+- [X] T026 [US3] Confirm that no production change is needed. `rachelView` in
   `frontend/src/domain/consent.ts` maps every `recipient === "rachel"` alert to a message, and
   `frontend/src/components/AlertList.tsx` renders `checkInOnly` items as "Please check in with
   Harold." with their time. If T025 fails, fix it in `frontend/src/domain/waits.ts` (not in the
@@ -388,13 +388,13 @@ reading each for medication details (spec US3; AC-3).
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T028 [P] Add a header comment to `frontend/src/domain/waits.ts` naming A4-CR-2, QR-1, FR-029–FR-038
+- [X] T028 [P] Add a header comment to `frontend/src/domain/waits.ts` naming A4-CR-2, QR-1, FR-029–FR-038
   and research R15–R17, in the style of the existing domain modules
-- [ ] T029 [P] Update the header comments of `frontend/src/domain/clock.ts` (add FR-030, FR-037 to
+- [X] T029 [P] Update the header comments of `frontend/src/domain/clock.ts` (add FR-030, FR-037 to
   `tick`'s list) and `frontend/src/components/AdvicePanel.tsx` (add FR-032)
-- [ ] T030 In `frontend/`, run `npm run build` (includes `tsc --noEmit`) and fix any type error
+- [X] T030 In `frontend/`, run `npm run build` (includes `tsc --noEmit`) and fix any type error
   caused by the new `Flag.escalation` field or `Alert.kind` values
-- [ ] T031 In `frontend/`, run `npm test` and compare with T001's baseline. All V2 tests pass and
+- [X] T031 In `frontend/`, run `npm test` and compare with T001's baseline. All V2 tests pass and
   the new suite passes. If any existing assertion was edited, list the test name, the old and new
   assertion, and the reason in the completion report, so the team can copy it into the A4
   evidence file (B7). Don't create or edit docs files
@@ -492,3 +492,8 @@ After T002 and T003:
 - Don't edit `docs/learning-log.md`, `docs/goal-model.md`, `docs/traceability.md` or the
   constitution (team decision, see plan.md Constitution Check).
 - Commit after each phase checkpoint.
+- **Implementation status (2026-12-02)**: everything automated is done. 108/108 tests pass
+  (V2's 58 unchanged + 50 new), and `tsc` and `npm run build` succeed. No existing test assertion
+  was edited; only the doc comment of `expectInvariants` changed. The changed components were also
+  rendered to HTML from the S1 and S3 states. T016, T024, T027 and T032 still need a person to run
+  the quickstart in a desktop browser (they're the readings in the A4 acceptance criteria).

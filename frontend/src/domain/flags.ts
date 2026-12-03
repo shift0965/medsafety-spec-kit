@@ -21,6 +21,7 @@ export function raiseFlag(state: AppState, doseId: string, reason: FlagReason, a
     resolvedAt: null,
     adviceRequestedAt: null,
     takenBeforeRequest: null,
+    escalation: null, // A4: set once by escalateWaits (FR-030)
   };
   return routeFlag({ ...state, flags: [...state.flags, flag] }, flag);
 }

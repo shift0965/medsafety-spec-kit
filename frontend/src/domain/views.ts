@@ -153,7 +153,24 @@ export interface HaroldCard {
   onHold: boolean;
   /** V2: unacknowledged "Dr. Nguyen: …" advice for this medication (FR-026). */
   advice: AdviceNotice[];
+  /** A4: who was told about an overdue wait (FR-034). Never an instruction. */
+  escalationLines: string[];
   flags: string[];
+}
+
+const NGUYEN_REMINDED = "Dr. Nguyen has been reminded.";
+const RACHEL_ASKED = "Rachel has been asked to check in.";
+
+// A4 FR-034, FR-036: lines for open, escalated flags only, so advice removes them; Rachel is named only
+// when she was actually asked (escalation.rachelAsked), whatever the consent setting is now
+function escalationLines(state: AppState, medId: string): string[] {
+  const lines = new Set<string>();
+  for (const f of flagsOfMedication(state, medId)) {
+    if (f.status !== "open" || f.escalation === null) continue;
+    lines.add(NGUYEN_REMINDED);
+    if (f.escalation.rachelAsked) lines.add(RACHEL_ASKED);
+  }
+  return [NGUYEN_REMINDED, RACHEL_ASKED].filter((l) => lines.has(l));
 }
 
 function confirmTarget(state: AppState, medId: string): Dose | null {
@@ -192,12 +209,13 @@ function haroldCards(state: AppState): HaroldCard[] {
       waitingForAdvice: waitingMessage(state, med.id),
       onHold: state.doses.some((d) => d.medicationId === med.id && (d.status === "held" || held.has(d.id))),
       advice: adviceNotices(state, med.id),
+      escalationLines: escalationLines(state, med.id),
       flags: dose ? state.flags.filter((f) => f.doseId === dose.id).map((f) => flagText(state, f, dose)) : [],
     };
   });
 }
 
-// FR-001–FR-009, FR-015, FR-017, FR-026, FR-028
+// FR-001–FR-009, FR-015, FR-017, FR-026, FR-028; A4: FR-034
 export function haroldView(state: AppState) {
   return { cards: haroldCards(state), alerts: alertViews(state, "harold"), adviceNotices: adviceNotices(state) };
 }
@@ -221,6 +239,10 @@ const reasonLabel: Record<FlagReason, string> = {
 function alertText(alert: Alert, flag: Flag, dose: Dose, medName: string): string {
   const due = formatHHMM(dose.dueAt);
   const times = dose.confirmations.map(formatHHMM).join(" and ");
+  if (alert.kind === "waitReminder") {
+    // A4 FR-031: names the medication and since when Harold has been waiting
+    return `Reminder: Harold is still waiting for your advice on ${medName} — waiting since ${formatHHMM(flag.escalation!.waitStartedAt)}`;
+  }
   if (alert.kind === "adviceRequest") {
     // FR-015 (V2)
     return `${medName} — advice requested — due ${due} (already taken: ${flag.takenBeforeRequest ? "yes" : "no"})`;
@@ -278,6 +300,8 @@ export interface NguyenOpenFlag {
   record: string;
   /** "Harold asked for advice (already taken: yes/no)" when requested (FR-015). */
   request: string | null;
+  /** A4: "HH:MM" of escalation.overdueSince while escalated (FR-032). */
+  overdueSince: string | null;
 }
 
 export interface NguyenDoseRow {
@@ -289,7 +313,15 @@ export interface NguyenDoseRow {
   flags: string[];
 }
 
-// FR-010, FR-011, FR-016, FR-018, FR-024, FR-027
+// A4 FR-032: overdue entries first (earliest overdue first), the rest in V2 order; no entry added or dropped
+function overdueFirst(flags: Flag[]): Flag[] {
+  return [...flags].sort((a, b) => {
+    if (a.escalation && b.escalation) return a.escalation.overdueSince.localeCompare(b.escalation.overdueSince);
+    return Number(b.escalation !== null) - Number(a.escalation !== null);
+  });
+}
+
+// FR-010, FR-011, FR-016, FR-018, FR-024, FR-027; A4: FR-031, FR-032
 export function nguyenView(state: AppState) {
   const medications: NguyenMedicationRow[] = state.medications.map((m) => ({
     id: m.id,
@@ -310,8 +342,7 @@ export function nguyenView(state: AppState) {
       flags: state.flags.filter((f) => f.doseId === d.id).map((f) => flagText(state, f, d)),
     }));
   // FR-024: every open flag, any reason and risk level (low-risk ones without an alert)
-  const openFlags: NguyenOpenFlag[] = state.flags
-    .filter((f) => f.status === "open")
+  const openFlags: NguyenOpenFlag[] = overdueFirst(state.flags.filter((f) => f.status === "open"))
     .map((f) => {
       const d = findDose(state, f.doseId);
       return {
@@ -325,6 +356,7 @@ export function nguyenView(state: AppState) {
           f.adviceRequestedAt === null
             ? null
             : `Harold asked for advice (already taken: ${f.takenBeforeRequest ? "yes" : "no"})`,
+        overdueSince: f.escalation ? formatHHMM(f.escalation.overdueSince) : null,
       };
     });
   return { medications, doseLog, openFlags, alerts: alertViews(state, "nguyen") };

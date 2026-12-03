@@ -5,6 +5,8 @@ import { tick } from "../../src/domain/clock";
 import { windowClosesAt } from "../../src/domain/doses";
 import { rachelView } from "../../src/domain/consent";
 import { heldDose } from "../../src/domain/advice";
+import { waitLimit } from "../../src/domain/waits";
+import { addMinutes } from "../../src/domain/time";
 
 export const DAY = "2026-11-14";
 export const at = (hhmm: string) => `${DAY}T${hhmm}`;
@@ -23,7 +25,7 @@ export function dose(state: AppState, medId: string, hhmm: string): Dose {
 
 export const alertsFor = (state: AppState, who: string) => state.alerts.filter((a) => a.recipient === who);
 
-/** Invariants 1–5 and 9–13 from contracts/domain-api.md. */
+/** Invariants 1–5 and 9–18 from contracts/domain-api.md (14–18: specs/002 A4-CR-2). */
 export function expectInvariants(state: AppState) {
   for (const f of state.flags) {
     const d = state.doses.find((x) => x.id === f.doseId)!;
@@ -75,4 +77,33 @@ export function expectInvariants(state: AppState) {
   // 13. V2 (C2): Rachel never gets advice requests or advice
   expect(alertsFor(state, "rachel").some((a) => a.kind === "adviceRequest")).toBe(false);
   expect(JSON.stringify(rachelView(state))).not.toContain("Dr. Nguyen:");
+
+  // A4 invariants (specs/002-advice-wait-escalation/contracts/domain-api.md)
+  const waitKinds = new Set(["waitReminder", "waitCheckIn"]);
+  for (const f of state.flags) {
+    const reminders = state.alerts.filter((a) => a.flagId === f.id && a.kind === "waitReminder");
+    const checkIns = state.alerts.filter((a) => a.flagId === f.id && a.kind === "waitCheckIn");
+    const e = f.escalation;
+    if (e) {
+      // 14. FR-030, FR-038: only high risk, exactly 60 min after the wait start, never in the future
+      expect(f.riskLevel).toBe("high");
+      expect(e.overdueSince).toBe(addMinutes(e.waitStartedAt, 60));
+      expect(e.overdueSince <= state.clock).toBe(true);
+      // 15. FR-031, FR-037: exactly one urgent reminder to Dr. Nguyen, timed at the overdue time
+      expect(reminders).toHaveLength(1);
+      expect(reminders[0]).toMatchObject({ recipient: "nguyen", urgency: "urgent", createdAt: e.overdueSince });
+    } else {
+      expect(reminders).toHaveLength(0);
+    }
+    // 16. FR-033, B5: Rachel's check-in only when she was asked, and only "check in" content
+    expect(checkIns).toHaveLength(e?.rachelAsked ? 1 : 0);
+    for (const a of checkIns) expect(a).toMatchObject({ recipient: "rachel", contentLevel: "checkInOnly" });
+    // 17. FR-038: no wait alerts for low-risk flags
+    if (f.riskLevel === "low") expect(reminders.length + checkIns.length).toBe(0);
+    // 18. FR-030: an open high-risk flag past its wait limit has been escalated
+    const limit = waitLimit(state, f);
+    if (f.status === "open" && limit !== null && limit <= state.clock) expect(e).not.toBeNull();
+  }
+  // 17. R18: Harold never receives a wait alert
+  expect(state.alerts.some((a) => a.recipient === "harold" && waitKinds.has(a.kind))).toBe(false);
 }

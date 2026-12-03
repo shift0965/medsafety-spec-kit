@@ -1,12 +1,14 @@
 // The simulated clock is the single time source for every rule (research R3).
+// A4: each tick ends by escalating overdue high-risk waits for advice (waits.ts; FR-030, FR-037).
 import type { AppState, Instant } from "./types";
 import { dayOf, nextDay } from "./time";
 import { ensureDosesForDay, snapshotSettings, windowClosesAt } from "./doses";
 import { raiseFlag } from "./flags";
 import { isHeldDose } from "./advice";
 import { createSeedState } from "./seed";
+import { escalateWaits, waitLimit } from "./waits";
 
-// FR-001, FR-008, FR-009, FR-012, FR-014, FR-016, FR-017, FR-021
+// FR-001, FR-008, FR-009, FR-012, FR-014, FR-016, FR-017, FR-021; A4: FR-030, FR-037
 export function tick(state: AppState, now: Instant): AppState {
   if (now < state.clock) return state;
   let next: AppState = { ...state, clock: now };
@@ -42,7 +44,8 @@ export function tick(state: AppState, now: Instant): AppState {
     next = { ...next, doses: next.doses.map((d) => (d.id === id ? { ...d, status: "missed" } : d)) };
     next = raiseFlag(next, id, "missed", closesAt);
   }
-  return next;
+  // A4 (R17): last, so a held dose made due in this same tick is already held when its wait is checked
+  return escalateWaits(next);
 }
 
 /** Next due time or window close after the clock, for the demo bar's "Next event" button. */
@@ -55,6 +58,12 @@ export function nextEvent(state: AppState): Instant | null {
       const closes = windowClosesAt(state, d);
       if (closes > state.clock) times.push(closes);
     }
+  }
+  // A4 (R21): stop at a pending wait limit so the escalation can be reached in one click
+  for (const f of state.flags) {
+    if (f.status !== "open" || f.riskLevel !== "high" || f.escalation !== null) continue;
+    const limit = waitLimit(state, f);
+    if (limit !== null && limit > state.clock) times.push(limit);
   }
   times.sort();
   return times[0] ?? null;

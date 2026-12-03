@@ -66,6 +66,21 @@ export interface Flag {
   adviceRequestedAt: Instant | null;
   /** V2: "I already took it" (true) or "Ask Dr. Nguyen" (false). */
   takenBeforeRequest: boolean | null;
+  /**
+   * A4 (A4-CR-2): `null` when raised. Set once by `escalateWaits` and never cleared or changed.
+   * Only `resetDemo` removes it (FR-030, FR-037).
+   */
+  escalation: Escalation | null;
+}
+
+/** A4 (A4-CR-2): the one escalation of a high-risk wait for advice (data-model.md "Escalation"). */
+export interface Escalation {
+  /** The wait start at the moment of escalation (R15, R16). Shown as "waiting since HH:MM" (FR-031). */
+  waitStartedAt: Instant;
+  /** = waitStartedAt + 60 min, even if the clock jumped past it. Shown as "overdue since HH:MM" (FR-032). */
+  overdueSince: Instant;
+  /** consent.rachelIsSafetyContact at the moment of escalation (FR-033, FR-034). Never re-evaluated. */
+  rachelAsked: boolean;
 }
 
 /** V2: fixed advice list (FR-025, team assumption). */
@@ -94,8 +109,12 @@ export interface Alert {
   recipient: PersonId;
   urgency: "urgent" | "routine";
   contentLevel: "full" | "checkInOnly";
-  /** V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015. */
-  kind: "flag" | "adviceRequest";
+  /**
+   * V2: `adviceRequest` = urgent alert to Dr. Nguyen from FR-015.
+   * A4: `waitReminder` = urgent reminder to Dr. Nguyen (FR-031); `waitCheckIn` = Rachel's check-in on
+   * escalation (FR-033).
+   */
+  kind: "flag" | "adviceRequest" | "waitReminder" | "waitCheckIn";
   createdAt: Instant;
   read: boolean;
 }
@@ -120,3 +139,8 @@ export const DEFAULT_RISK: RiskLevel = "high";
 export const EARLY_CONFIRM_MINUTES = 120;
 /** A tap within 6 h of the last confirmation opens the FR-009 prompt (team assumption). */
 export const REPEAT_CHECK_MINUTES = 360;
+/**
+ * A4: Wait limit after the wait start (FR-030; target). One value for every high-risk medication,
+ * not per medication.
+ */
+export const WAIT_LIMIT_MINUTES = 60;

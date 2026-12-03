@@ -1,4 +1,5 @@
-// One medication on Harold's large-print view (FR-001, FR-003, FR-005–FR-008; V2: FR-026–FR-028).
+// One medication on Harold's large-print view (FR-001, FR-003, FR-005–FR-008; V2: FR-026–FR-028;
+// A4: FR-034 who was told about an overdue wait).
 import type { HaroldCard } from "../domain/views";
 
 interface Props {
@@ -16,6 +17,11 @@ export default function MedicationCard({ card, onTookIt, onNotSure, onAcknowledg
       <p className="med-card__status">{card.statusText}</p>
       <p className="med-card__last">{card.lastTakenText}</p>
       {card.waitingForAdvice && <p className="med-card__advice">{card.waitingForAdvice}</p>}
+      {card.escalationLines.map((line) => (
+        <p key={line} className="med-card__escalation">
+          {line}
+        </p>
+      ))}
       {card.advice.map((a) => (
         <div key={a.id} className="med-card__nguyen">
           <p>{a.text}</p>

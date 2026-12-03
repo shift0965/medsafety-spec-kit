@@ -263,6 +263,12 @@ select:focus-visible {
   border-radius: 8px;
 }
 
+/* A4 FR-034: who was told; inherits Harold's large text (--harold-text, B6), calm wording and color */
+.med-card__escalation {
+  margin: 4px 0;
+  padding: 0 12px;
+}
+
 /* V2: Dr. Nguyen's advice on a card and as a notice (FR-026) */
 .med-card__nguyen {
   display: flex;
@@ -368,6 +374,17 @@ select:focus-visible {
 }
 
 .advice-panel__request {
+  color: var(--urgent-line);
+  font-weight: 700;
+}
+
+/* A4 FR-032: overdue wait for advice */
+.advice-panel__item--overdue {
+  border-color: var(--urgent-line);
+  border-left-width: 6px;
+}
+
+.advice-panel__overdue {
   color: var(--urgent-line);
   font-weight: 700;
 }
